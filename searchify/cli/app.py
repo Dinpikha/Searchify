@@ -83,7 +83,9 @@ def build_parser():
     Returns:
         Tuple of (parser, pages_dict) where pages_dict maps command tuples to parsers
     """
-    parser = argparse.ArgumentParser(
+    from searchify.cli.guide import EXAMPLES, CommandParser
+
+    parser = CommandParser(
         prog="searchify",
         description="Local-first file discovery and management.",
         epilog="Run searchify help COMMAND for details. Review and organize propose changes only.",
@@ -117,6 +119,71 @@ def build_parser():
     help_page.add_argument(
         "topic", nargs="*", help="Command and optional subcommand, e.g. dirs add"
     )
+
+    onboarding = command(
+        "getting-started",
+        "A short setup guide and optional folder walkthrough.",
+        "searchify.cli.onboarding:run",
+    )
+    onboarding.add_argument(
+        "--interactive",
+        action="store_true",
+        help="Walk through adding one folder; requires a terminal",
+    )
+    onboarding.add_argument(
+        "--topic",
+        choices=("setup", "privacy", "providers"),
+        default="setup",
+        help="Show a focused guide (default: setup)",
+    )
+
+    command(
+        "chat",
+        "Open the local command assistant; every action needs approval.",
+        "searchify.cli.session:run",
+    )
+
+    importance = command(
+        "importance",
+        "Read approved project files and rank architectural starting points with evidence.",
+        "searchify.cli.importance:run",
+    )
+    importance.add_argument("directory", nargs="?", default=".")
+    importance.add_argument("--limit", type=int, choices=range(1, 21), default=5)
+    importance.add_argument(
+        "--details",
+        action="store_true",
+        help="Show full ranking evidence after the compact report",
+    )
+    importance.add_argument(
+        "--yes",
+        action="store_true",
+        help="Explicitly authorize bounded source/documentation reading without a prompt",
+    )
+
+    inspect = command(
+        "inspect",
+        "Inspect immediate folder entries without reading contents or registering it.",
+        "searchify.cli.discovery:inspect_folder",
+    )
+    inspect.add_argument("directory", nargs="?", default=".")
+    inspect.add_argument("--limit", type=result_limit, default=30)
+    inspect.add_argument(
+        "--directories-only",
+        action="store_true",
+        help="List immediate subfolders only; never open them or read file contents",
+    )
+    locate = command(
+        "locate",
+        "Locate folder names with a bounded, local directory scan.",
+        "searchify.cli.discovery:locate_folder",
+    )
+    locate.add_argument("name")
+    locate.add_argument(
+        "--root",
+        help="Search beneath this folder instead of current/parent/home locations",
+    )
+    locate.add_argument("--depth", type=int, choices=range(1, 7), default=4)
 
     # Status command
     status = command(
@@ -214,6 +281,12 @@ def build_parser():
         default="source",
         help="Directory-specific extraction and exclusion preset",
     )
+    add.add_argument(
+        "--ai",
+        choices=("inherit", "local-only"),
+        default=None,
+        help="Keep this folder’s AI local, or inherit the global policy",
+    )
     add.set_defaults(handler="searchify.cli.directories:add")
     pages[("dirs", "add")] = add
 
@@ -267,6 +340,11 @@ def build_parser():
         help="Maximum extracted bytes (at most 2097152)",
     )
     configure.add_argument("--sync", choices=("on", "off"))
+    configure.add_argument(
+        "--ai",
+        choices=("inherit", "local-only"),
+        help="Local-only overrides cloud AI settings; inherit removes this folder’s override",
+    )
     configure.set_defaults(handler="searchify.cli.directories:configure")
     pages[("dirs", "configure")] = configure
 
@@ -318,6 +396,11 @@ def build_parser():
         "Search indexed metadata, or stored summaries with --semantic.",
         "searchify.cli.legacy:search",
     )
+    search.add_argument(
+        "--details",
+        action="store_true",
+        help="Show full result details after the terminal report",
+    )
     search.add_argument("query", help="Search query (quote queries containing spaces)")
     search.add_argument(
         "--limit", type=result_limit, default=10, help="Maximum number of results"
@@ -338,6 +421,9 @@ def build_parser():
         "Explicitly refresh the existing local metadata index.",
         "searchify.cli.legacy:index",
     )
+    for topic, examples in EXAMPLES.items():
+        if topic in pages:
+            pages[topic].epilog = "Examples:\n  " + examples.replace("\n", "\n  ")
     return parser, pages
 
 
@@ -391,13 +477,13 @@ def main(argv=None):
     except (OSError, ValueError):
         # Raw exception bodies may contain paths with credentials or provider payloads.
         print(
-            "Command could not complete. Check local paths, permissions and configuration.",
+            "Command could not complete. Check local paths, permissions and configuration.\nTry: searchify doctor --offline",
             file=sys.stderr,
         )
         return 1
     except Exception:  # noqa: BLE001 - top-level safety net for CLI
         print(
-            "Command failed. Inspect the local sync report when available; provider details were withheld for privacy.",
+            "Command failed. Provider details were withheld for privacy.\nTry: searchify report --verbose, or searchify doctor --offline",
             file=sys.stderr,
         )
         return 1

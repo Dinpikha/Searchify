@@ -21,7 +21,7 @@ semantic_search.py (retrieval)
 
 import math
 
-from searchify.ai.ollama_client import OllamaClient, OllamaError
+from searchify.ai.ollama_client import OllamaError
 from searchify.config.settings import settings
 
 
@@ -77,7 +77,9 @@ class Embeddings:
         Args:
             client: OllamaClient instance (creates default if None)
         """
-        self.client = client or OllamaClient()
+        from searchify.ai.providers import RoleClient
+
+        self.client = client if client is not None else RoleClient("embeddings")
         self.model_name = settings.EMBEDDING_MODEL
 
     def embed(self, text):

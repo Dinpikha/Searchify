@@ -95,6 +95,7 @@ class DirectoryRules:
 
     # Profile name: "source", "android", "documents", or custom
     profile: str = "source"
+    ai: str = "inherit"
 
     @classmethod
     def from_dict(cls, value):
@@ -117,9 +118,12 @@ class DirectoryRules:
             "max_size",
             "sync_enabled",
             "profile",
+            "ai",
         }:
             raise ValueError("Invalid directory rule fields.")
         rules = cls(**value)
+        if rules.ai not in ("inherit", "local-only"):
+            raise ValueError("Invalid directory AI policy.")
         if (
             type(rules.max_size) is not int
             or not 1 <= rules.max_size <= MAX_CONTENT_SIZE

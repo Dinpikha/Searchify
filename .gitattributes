@@ -1,0 +1,2 @@
+# Preserve raw terminal/SQL evidence, including original output spacing.
+docs/*.log -whitespace

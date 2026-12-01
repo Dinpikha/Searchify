@@ -55,15 +55,15 @@ class FileRepository(BaseFileRepository):
         Returns:
             File dict or None
         """
-        return (
+        response = (
             self.client.table("files")
             .select("id, content_hash, status, summary_status, summary_updated_at")
             .eq("id", file_id)
             .eq("owner_id", self.owner_id)
             .maybe_single()
             .execute()
-            .data
         )
+        return response.data if response is not None else None
 
     def recover_processing(self):
         """
@@ -201,15 +201,15 @@ class FileRepository(BaseFileRepository):
         """
         cache = getattr(self, "_directory_cache", {})
         if directory_id not in cache:
-            cache[directory_id] = (
+            response = (
                 self.client.table("directories")
                 .select("path, enabled")
                 .eq("id", directory_id)
                 .eq("owner_id", self.owner_id)
                 .maybe_single()
                 .execute()
-                .data
             )
+            cache[directory_id] = response.data if response is not None else None
             self._directory_cache = cache
         return cache[directory_id]
 

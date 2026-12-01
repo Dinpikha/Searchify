@@ -100,11 +100,24 @@ class Settings:
     # Supabase - Cloud synchronization target
     # Required for sync functionality; validated in validate()
     SUPABASE_URL: str = os.getenv("SUPABASE_URL", "")
-    SUPABASE_KEY: str = os.getenv("SUPABASE_KEY", "")
+    SUPABASE_KEY: str = field(default=os.getenv("SUPABASE_KEY", ""), repr=False)
 
     # Ollama - Local AI runtime
     # Must be a local loopback HTTP address (validated in OllamaClient)
     OLLAMA_HOST: str = os.getenv("OLLAMA_HOST", "http://localhost:11434")
+
+    # Cloud AI is disabled unless explicitly enabled; database sync is independent.
+    CLOUD_AI_ENABLED: str = os.getenv("SEARCHIFY_CLOUD_AI_ENABLED", "false")
+    SUMMARY_PROVIDER: str = os.getenv("SEARCHIFY_SUMMARY_PROVIDER", "ollama")
+    EMBEDDING_PROVIDER: str = os.getenv("SEARCHIFY_EMBEDDING_PROVIDER", "ollama")
+    CLOUD_SUMMARY_MODEL: str = os.getenv(
+        "SEARCHIFY_CLOUD_SUMMARY_MODEL", "gpt-4.1-mini"
+    )
+
+    COMMAND_PROVIDER: str = os.getenv("SEARCHIFY_COMMAND_PROVIDER", "ollama")
+    COMMAND_MODEL: str = os.getenv(
+        "SEARCHIFY_COMMAND_MODEL", os.getenv("SUMMARY_MODEL", "qwen2.5-coder:7b")
+    )
 
     # Model selection
     # SUMMARY_MODEL: LLM for generating file summaries (default: qwen2.5-coder:7b)
@@ -165,6 +178,9 @@ class Settings:
         Raises:
             ValueError: If required settings are missing or inconsistent.
         """
+        from searchify.config.ai_policy import AIConfig
+
+        AIConfig.from_settings(self)
         if not self.SUPABASE_URL:
             raise ValueError("SUPABASE_URL is missing.")
 

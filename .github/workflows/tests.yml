@@ -75,7 +75,7 @@ jobs:
           cache: pip
 
       - name: Install lint dependencies
-        run: pip install ruff
+        run: pip install ruff==0.17.6
 
       - name: Run ruff on source code
         run: ruff check searchify/ --output-format=github

@@ -242,6 +242,18 @@ class SummaryService:
         )
 
     def process_file(self, file, on_claim=None):
+        # Resolve policy from the canonical path verified during extraction.
+        # Until that succeeds, the scope cannot authorize cloud transmission.
+        from searchify.ai.providers import directory_scope
+
+        registry = FileRegistry(self.db_path)
+        file = dict(file)
+        with directory_scope(
+            registry, lambda: file.get("_verified_path", self.db_path.parent)
+        ):
+            return self._process_file(file, on_claim)
+
+    def _process_file(self, file, on_claim=None):
         """
         Process a single file through the complete pipeline.
 
@@ -264,7 +276,6 @@ class SummaryService:
         Returns:
             Outcome dict with outcome, file_id, error (if any), etc.
         """
-        file = dict(file)
         claimed, stage = False, "extraction"
         claim = None
         result = None

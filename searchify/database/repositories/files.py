@@ -56,7 +56,7 @@ class FileRepository:
             .maybe_single()
             .execute()
         )
-        return response.data
+        return response.data if response is not None else None
 
     def get_pending_summaries(self, limit=50):
         """

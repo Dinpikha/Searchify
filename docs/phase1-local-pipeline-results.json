@@ -1,0 +1,23 @@
+{
+  "mode": "live",
+  "run_id": "ae02dc8ec95a40c1ab00255a97ed6cbc",
+  "status": "passed",
+  "stages": {
+    "ollama_connectivity": "real",
+    "temporary_user_authentication": "real",
+    "registration": "real",
+    "scanning": "real",
+    "indexing": "real",
+    "summarization": "real",
+    "summary_embeddings": "real",
+    "metadata_persistence": "real",
+    "summary_persistence": "real",
+    "query_embeddings": "real",
+    "pgvector_retrieval": "real",
+    "modified_unchanged_deleted": "real",
+    "sqlite_privacy": "real",
+    "supabase_privacy": "real",
+    "rls_and_owner_isolation": "real"
+  },
+  "cleanup": "passed"
+}

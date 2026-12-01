@@ -370,18 +370,32 @@ def index_all():
         )
 
 
-def search_files(query, limit=10):
+def search_files(query, limit=10, details=False):
     """Search indexed names without initializing data or reading original contents."""
     # Tokenize user input into bound substring parameters, then recheck current
     # filesystem availability and directory rules before displaying matches.
+    from searchify.cli import output
+    from searchify.cli import presentation as ui
+    from searchify.cli.conversation import FileReference
+
     terms = re.findall(r"[\w+-]+", query)
     if not terms:
         print("Please provide a searchable query.")
         return
     if not Path(DB_PATH).is_file():
-        print(
-            "No local index yet. Register a directory and run index or sync explicitly."
-        )
+        if output.is_interactive():
+            ui.report(
+                "SEARCH · SETUP NEEDED",
+                summary=(("Index", "Not created yet"),),
+                notes=(
+                    "No local index yet. Register a directory and run index or sync explicitly.",
+                ),
+                next_step="searchify dirs add PATH, then searchify index",
+            )
+        else:
+            print(
+                "No local index yet. Register a directory and run index or sync explicitly."
+            )
         return
     from searchify.core.file_registry import FileRegistry
     from searchify.core.scanner import PROTECTED, PROTECTED_DIRS, matches
@@ -389,7 +403,7 @@ def search_files(query, limit=10):
     registry = FileRegistry(DB_PATH)
     rules = {row["id"]: registry.rules(row["id"]) for row in registry.directories()}
     results = []
-    with registry.connection() as conn:
+    with ui.activity("Searching the local file index"), registry.connection() as conn:
         cursor = conn.execute(
             "SELECT f.path,f.name,f.extension,f.size,f.root_id,d.path AS root_path FROM files f "
             "JOIN directories d ON d.id=f.root_id WHERE "
@@ -418,6 +432,42 @@ def search_files(query, limit=10):
             results.append(dict(row))
             if len(results) >= limit:
                 break
+    if output.is_interactive():
+        ui.report(
+            "SEARCH RESULTS",
+            summary=(
+                ("Query", query),
+                (
+                    "Search",
+                    f"Filename · {len(results)} {'match' if len(results) == 1 else 'matches'} shown",
+                ),
+            ),
+            columns=("#", "File", "Location"),
+            rows=[
+                (
+                    str(n),
+                    row["name"],
+                    ui.compact_path(str(Path(row["path"]).parent), 32),
+                )
+                for n, row in enumerate(results, 1)
+            ],
+            details=[
+                (f"{n}. {row['name']}", row["path"], f"Size: {row['size']} bytes")
+                for n, row in enumerate(results, 1)
+            ],
+            references=[
+                FileReference(
+                    row["path"], "metadata", (f"Indexed size: {row['size']} bytes",)
+                )
+                for row in results
+            ],
+            notes=("Local index · original file contents were not read.",)
+            + (("No matching available files found.",) if not results else ()),
+            next_step="/details 1 for evidence · --details in the CLI",
+        )
+        if details:
+            ui.show_details()
+        return
     if not results:
         print("No matching available files found.")
         return

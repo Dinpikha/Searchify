@@ -91,8 +91,10 @@ class CommandTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder, patch('searchify.indexer.register_directory') as register:
             self.assertEqual(self.invoke(['add', folder])[0], 0)
             register.assert_called_once_with(Path(folder).resolve())
-        with patch('searchify.cli.directories.FileRegistry.register', return_value=1) as register:
-            self.assertEqual(self.invoke(['dirs','add','/registered'])[0],0)
+        with tempfile.TemporaryDirectory() as folder, \
+             patch('searchify.cli.directories.local_paths', return_value=(Path(folder)/'index.db', Path(folder)/'reports')), \
+             patch('searchify.cli.directories.FileRegistry.register', return_value=1) as register:
+            self.assertEqual(self.invoke(['dirs','add',folder])[0],0)
             register.assert_called_once()
 
     def test_semantic_search_reuses_existing_search_service(self):

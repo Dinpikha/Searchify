@@ -18,7 +18,7 @@ the "what" and "why" of a file rather than its literal contents.
 Used by: summary_service.py (main processing pipeline), CLI summarize command
 """
 
-from searchify.ai.ollama_client import OllamaClient, OllamaError
+from searchify.ai.ollama_client import OllamaError
 from searchify.config.settings import settings
 
 
@@ -42,8 +42,13 @@ class Summarizer:
         Args:
             client: OllamaClient instance (creates default if None)
         """
-        self.client = client or OllamaClient()
-        self.model_name = settings.SUMMARY_MODEL
+        from searchify.ai.providers import RoleClient
+
+        self.client = client if client is not None else RoleClient("summarization")
+
+    @property
+    def model_name(self):
+        return getattr(self.client, "model_name", settings.SUMMARY_MODEL)
 
     def summarize(self, content, filename=""):
         """

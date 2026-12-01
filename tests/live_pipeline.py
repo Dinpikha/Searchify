@@ -45,6 +45,8 @@ def live_configuration(environment, explicit=False):
 # Inspect owner rows and historical chunk tables for source markers or prohibited fields.
 def assert_remote_privacy(case, workspace, client, owner):
     from pipeline_support import WRITE_FIELDS
+    from privacy_support import audit_remote
+    audit_remote(case, client, owner, workspace.canaries)
     for table in WRITE_FIELDS:
         rows=client.table(table).select('*').eq('owner_id',owner).execute().data or []
         encoded=json.dumps(rows)

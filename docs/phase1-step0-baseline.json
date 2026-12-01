@@ -1,0 +1,236 @@
+{
+  "schema_version": 1,
+  "phase": "Phase 1 \u2014 Trust Foundation",
+  "step": "0 \u2014 isolated environment and baseline verification",
+  "date": "2026-11-26",
+  "source_revision": "d51c5492ddb595352f42cf95f2066c9fb404a7cb",
+  "original_baseline": {
+    "date": "2026-11-25",
+    "python": "3.15.0",
+    "command": "PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -v",
+    "total": 191,
+    "passed": 189,
+    "failed": 2,
+    "exit_code": 1,
+    "duration_seconds": 1.647,
+    "evidence": "Results recorded in the repository-inspection conversation; original raw output was not saved to a file.",
+    "failures": [
+      "test_health.HealthTests.test_offline_mode_supabase_config_invalid_is_informational",
+      "test_health.HealthTests.test_offline_mode_supabase_config_missing_is_informational"
+    ],
+    "classification": "Environment-related: declared dependencies absent; health tests expect no fatal diagnostics without isolating dependency checks.",
+    "missing_dependencies": [
+      "python-dotenv",
+      "supabase",
+      "keyring",
+      "rich"
+    ],
+    "focused_checks": {
+      "pipeline_e2e": {
+        "total": 6,
+        "passed": 6
+      },
+      "live_pipeline_guards": {
+        "total": 9,
+        "passed": 9
+      }
+    }
+  },
+  "isolated_baseline": {
+    "python": "3.15.0",
+    "environment": ".venv",
+    "system_site_packages": false,
+    "installation_command": ".venv/bin/python -m pip install -e .",
+    "command": "PYTHON_DOTENV_DISABLED=1 PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m unittest discover -s tests -v",
+    "total": 191,
+    "passed": 191,
+    "failed": 0,
+    "exit_code": 0,
+    "duration_seconds": 2.69,
+    "dependency_check": ".venv/bin/python -m pip check: No broken requirements found.",
+    "test_log": "docs/phase1-step0-tests.log",
+    "test_log_sha256": "8e3b1b340a11ea1f0de661948346acb4ae271acb69542a43663813bdde047c21",
+    "installed_packages": [
+      {
+        "name": "annotated-types",
+        "version": "0.8.0"
+      },
+      {
+        "name": "anyio",
+        "version": "4.16.0"
+      },
+      {
+        "name": "certifi",
+        "version": "2026.11.20"
+      },
+      {
+        "name": "cffi",
+        "version": "2.1.1"
+      },
+      {
+        "name": "cryptography",
+        "version": "50.0.2"
+      },
+      {
+        "name": "deprecation",
+        "version": "2.1.0"
+      },
+      {
+        "name": "h11",
+        "version": "0.16.0"
+      },
+      {
+        "name": "h2",
+        "version": "4.4.1"
+      },
+      {
+        "name": "hpack",
+        "version": "4.2.0"
+      },
+      {
+        "name": "httpcore",
+        "version": "1.0.9"
+      },
+      {
+        "name": "httpx",
+        "version": "0.28.1"
+      },
+      {
+        "name": "hyperframe",
+        "version": "6.1.0"
+      },
+      {
+        "name": "idna",
+        "version": "3.20"
+      },
+      {
+        "name": "jaraco.classes",
+        "version": "3.4.0"
+      },
+      {
+        "name": "jaraco.context",
+        "version": "6.1.2"
+      },
+      {
+        "name": "jaraco.functools",
+        "version": "4.6.0"
+      },
+      {
+        "name": "keyring",
+        "version": "25.7.0"
+      },
+      {
+        "name": "markdown-it-py",
+        "version": "4.3.0"
+      },
+      {
+        "name": "mdurl",
+        "version": "0.1.2"
+      },
+      {
+        "name": "more-itertools",
+        "version": "11.2.1"
+      },
+      {
+        "name": "multidict",
+        "version": "7.2.1"
+      },
+      {
+        "name": "packaging",
+        "version": "26.4"
+      },
+      {
+        "name": "pip",
+        "version": "26.2.1"
+      },
+      {
+        "name": "postgrest",
+        "version": "2.34.1"
+      },
+      {
+        "name": "propcache",
+        "version": "0.5.4"
+      },
+      {
+        "name": "pycparser",
+        "version": "3.12"
+      },
+      {
+        "name": "pydantic",
+        "version": "2.14.4"
+      },
+      {
+        "name": "pydantic_core",
+        "version": "2.50.5"
+      },
+      {
+        "name": "Pygments",
+        "version": "2.21.0"
+      },
+      {
+        "name": "PyJWT",
+        "version": "2.15.1"
+      },
+      {
+        "name": "python-dotenv",
+        "version": "1.2.4"
+      },
+      {
+        "name": "realtime",
+        "version": "2.34.1"
+      },
+      {
+        "name": "rich",
+        "version": "15.0.0"
+      },
+      {
+        "name": "searchify",
+        "version": "0.1.0"
+      },
+      {
+        "name": "searchify",
+        "version": "0.1.0"
+      },
+      {
+        "name": "storage3",
+        "version": "2.34.1"
+      },
+      {
+        "name": "supabase",
+        "version": "2.34.1"
+      },
+      {
+        "name": "supabase-auth",
+        "version": "2.34.1"
+      },
+      {
+        "name": "supabase-functions",
+        "version": "2.34.1"
+      },
+      {
+        "name": "typing-inspection",
+        "version": "0.4.5"
+      },
+      {
+        "name": "typing_extensions",
+        "version": "4.16.0"
+      },
+      {
+        "name": "websockets",
+        "version": "15.0.1"
+      },
+      {
+        "name": "yarl",
+        "version": "1.25.1"
+      }
+    ]
+  },
+  "environment_events": [
+    "Initial sandbox installation failed resolving pypi.org while fetching build dependencies; no tests ran during this attempt.",
+    "Network-approved retry installed declared dependencies successfully inside .venv.",
+    "python-dotenv file loading was disabled for the isolated suite; no production Supabase acceptance was run."
+  ],
+  "regressions": [],
+  "changes": "Baseline evidence only; no application, test, configuration, or migration source changes.",
+  "next_step": "Synthetic corpus generator; not started."
+}

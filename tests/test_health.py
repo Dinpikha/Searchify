@@ -19,6 +19,12 @@ def make_settings(supabase_url="", supabase_key="", embedding_dimensions=768, do
     settings.SUPABASE_URL = supabase_url
     settings.SUPABASE_KEY = supabase_key
     settings.EMBEDDING_DIMENSIONS = embedding_dimensions
+    settings.CLOUD_AI_ENABLED = "false"
+    settings.SUMMARY_PROVIDER = "ollama"
+    settings.EMBEDDING_PROVIDER = "ollama"
+    settings.CLOUD_SUMMARY_MODEL = "synthetic-model"
+    settings.COMMAND_PROVIDER = "ollama"
+    settings.COMMAND_MODEL = "qwen2.5-coder:7b"
     settings.SUMMARY_MODEL = "qwen2.5-coder:7b"
     settings.EMBEDDING_MODEL = "embeddinggemma-2:270m"
     settings.DOTENV_AVAILABLE = dotenv_available

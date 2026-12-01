@@ -26,10 +26,11 @@ Used by: CLI app.py command dispatcher
 """
 
 import json
+import shlex
 import sys
 from pathlib import Path
 
-from searchify.cli.output import line, literal
+from searchify.cli.output import is_interactive, line, literal
 from searchify.cli.workspace import local_paths
 from searchify.core.file_registry import FileRegistry
 from searchify.core.scanner import DirectoryRules
@@ -56,6 +57,13 @@ def registered(registry, path):
     return row
 
 
+def _not_registered(path):
+    line("This folder hasn't been added to Searchify yet.")
+    line(
+        "Add it first: searchify dirs add " + shlex.quote(str(Path(path).expanduser()))
+    )
+
+
 def add(args):
     """
     Register a new directory with specified profile.
@@ -66,16 +74,42 @@ def add(args):
     Returns:
         Exit code (0=success, 1=error)
     """
+    if not Path(args.directory).expanduser().is_dir():
+        print("Directory does not exist or is not a directory.", file=sys.stderr)
+        print(
+            "Choose an existing folder. Example: searchify dirs add ~/Documents",
+            file=sys.stderr,
+        )
+        return 1
     db, _ = local_paths()
     registry = FileRegistry(db)
     try:
-        root_id = registry.register(args.directory, DirectoryRules.preset(args.profile))
+        with registry.lock():
+            rules = DirectoryRules.preset(args.profile)
+            existing = next(
+                (
+                    d
+                    for d in registry.directories()
+                    if d["path"] == str(Path(args.directory).expanduser().resolve())
+                ),
+                None,
+            )
+            # Re-registration/profile changes must never erase a privacy restriction.
+            rules.ai = registry.rules(existing["id"]).ai if existing else "inherit"
+            if getattr(args, "ai", None) is not None:
+                rules.ai = args.ai
+            root_id = registry.register(args.directory, rules)
     except ValueError:
         print(
             "Directory does not exist or its rule profile is invalid.", file=sys.stderr
         )
         return 1
     line(f"Registered directory {root_id}. No indexing or synchronization was started.")
+    if is_interactive():
+        line("Next: searchify index  — build a local file list")
+        line(
+            "Or: searchify getting-started --topic providers  — prepare sync and search by meaning"
+        )
     return 0
 
 
@@ -94,7 +128,7 @@ def show(args):
     try:
         row = registered(registry, args.directory)
     except ValueError:
-        line("Directory is not registered.")
+        _not_registered(args.directory)
         return 1
     line(literal(row["path"]))
     line(json.dumps(registry.rules(row["id"]).to_dict(), indent=2))
@@ -103,6 +137,12 @@ def show(args):
 
 
 def configure(args):
+    db, _ = local_paths()
+    with FileRegistry(db).lock():
+        return _configure(args)
+
+
+def _configure(args):
     """
     Modify rules for a registered directory.
 
@@ -124,6 +164,9 @@ def configure(args):
             if args.profile
             else registry.rules(row["id"])
         )
+        rules.ai = registry.rules(row["id"]).ai
+        if getattr(args, "ai", None) is not None:
+            rules.ai = args.ai
         if args.include is not None:
             rules.include = args.include
         if args.exclude is not None:
@@ -138,12 +181,15 @@ def configure(args):
             rules.sync_enabled = args.sync == "on"
         # Re-validate through from_dict
         rules = DirectoryRules.from_dict(rules.to_dict())
-        with registry.lock():
-            registry.save_rules(row["id"], rules)
-    except ValueError:
-        line(
-            "Invalid rules or unregistered directory. Use implemented text extensions and a size between 1 and 2097152 bytes."
-        )
+        registry.save_rules(row["id"], rules)
+    except ValueError as error:
+        if error.args == ("Directory is not registered.",):
+            _not_registered(args.directory)
+        else:
+            line(
+                "Invalid folder settings. Use supported text extensions and a size between 1 and 2097152 bytes."
+            )
+            line("For options and examples: searchify help dirs configure")
         return 1
     line(
         "Directory-specific rules saved. No files were moved, deleted or synchronized."
@@ -170,7 +216,7 @@ def remove(args):
     try:
         row = registered(registry, args.directory)
     except ValueError:
-        line("Directory is not registered.")
+        _not_registered(args.directory)
         return 1
     line(
         "This removes local registration and cached metadata only; original files and remote records are retained."

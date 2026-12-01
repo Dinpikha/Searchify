@@ -13,8 +13,7 @@ Validation layers:
 5. Environment variable scanning: Checks if any env vars with sensitive names appear in summary
 
 This is a defense-in-depth measure - the LLM system prompt also instructs
-against reproducing source content, but this validation provides a hard
-guarantee before persistence.
+against reproducing source content, but this validation rejects recognized echoes before persistence; it is not comprehensive secret detection.
 
 Used by: summary_service.py (process_file method)
 """
@@ -55,6 +54,15 @@ def validate_summary(summary, content):
         for line in content.splitlines()
     ):
         raise ValueError("Summary reproduced original file contents.")
+
+    # Long opaque source identifiers can be secrets even without a key label.
+    # Compare exact tokens deterministically; ordinary short words remain allowed.
+    source_tokens = set(re.findall(r"[A-Za-z0-9_-]{32,}", content))
+    summary_tokens = re.findall(r"[A-Za-z0-9_-]{32,}", summary)
+    if any(token in summary for token in source_tokens) or any(
+        token in content for token in summary_tokens
+    ):
+        raise ValueError("Summary may contain sensitive source text.")
 
     # Detect credential patterns: key=value or key: value formats
     if re.search(

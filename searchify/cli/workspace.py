@@ -90,6 +90,9 @@ def status(args):
         line("Local database: unavailable or incompatible; no data was changed.")
         return 1
     line("SEARCHIFY STATUS")
+    from searchify.cli.ai_policy import render
+
+    render(snapshot)
     line(f"Local database: {snapshot['local_database']}")
     line(
         f"Registered directories: {len(snapshot['directories']) if snapshot['local_database'] != 'unavailable' else 'unknown'}"
@@ -154,24 +157,17 @@ def status(args):
 
 
 def welcome(args):
-    """
-    Default command: show banner and status.
+    """Show a compact terminal home, preserving status fields in redirected output."""
+    from searchify.cli.output import is_interactive
 
-    Args:
-        args: Parsed command arguments
+    if not is_interactive():
+        # Keep the established status fields for scripts and redirected output.
+        result = status(args)
+        line("Run searchify help to discover commands.")
+        return result
+    from searchify.cli.session import run
 
-    Returns:
-        Exit code from status()
-    """
-    try:
-        from searchify.ui.mascot import show_banner
-
-        show_banner()
-    except ImportError:
-        line("(=^･ω･^=)  SEARCHIFY — your local-first file assistant")
-    result = status(args)
-    line("Run searchify help to discover commands.")
-    return result
+    return run(args)
 
 
 def directories(args):
@@ -196,6 +192,6 @@ def directories(args):
     for directory in dirs:
         rules = registry.rules(directory["id"])
         line(
-            f"{directory['id']}  {literal(directory['path'])}  ({'available' if Path(directory['path']).is_dir() else 'unavailable'}; {rules.profile}; sync={'on' if rules.sync_enabled else 'off'})"
+            f"{directory['id']}  {literal(directory['path'])}  ({'available' if Path(directory['path']).is_dir() else 'unavailable'}; {rules.profile}; sync={'on' if rules.sync_enabled else 'off'}; ai={rules.ai})"
         )
     return 0

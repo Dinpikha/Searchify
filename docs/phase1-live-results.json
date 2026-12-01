@@ -1,0 +1,23 @@
+{
+  "status": "passed",
+  "canary_scenarios": [
+    {
+      "scenario": "success",
+      "status": "passed"
+    },
+    {
+      "scenario": "embedding",
+      "status": "passed"
+    },
+    {
+      "scenario": "echo",
+      "status": "passed"
+    },
+    {
+      "scenario": "persistence",
+      "status": "passed"
+    }
+  ],
+  "cleanup": "passed",
+  "benchmark_status": "passed"
+}

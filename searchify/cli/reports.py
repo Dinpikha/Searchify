@@ -161,6 +161,10 @@ def run(args):
             if invalid
             else "No saved synchronization reports yet."
         )
+        from searchify.cli.output import is_interactive
+
+        if is_interactive():
+            line("Next: searchify sync --dry-run to preview your first sync.")
         return 1 if invalid else 0
     if args.history:
         for path, report in reports:

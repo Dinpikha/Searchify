@@ -21,6 +21,7 @@ import base64
 import importlib
 import importlib.util
 import json
+import os
 import sqlite3
 import time
 import uuid
@@ -276,6 +277,9 @@ class HealthService:
                     output[name]["embedding_model_installed"] = (
                         self.settings.EMBEDDING_MODEL in models
                     )
+                    output[name]["command_model_installed"] = (
+                        self.settings.COMMAND_MODEL in models
+                    )
         return output
 
     def authentication(self, inspect_keyring=False):
@@ -502,9 +506,75 @@ class HealthService:
         if (
             providers["ollama"].get("summary_model_installed") is False
             or providers["ollama"].get("embedding_model_installed") is False
+            or providers["ollama"].get("command_model_installed") is False
         ):
             errors.append("A configured Ollama model is not installed")
+        from searchify.config.ai_policy import AIConfig, AIPolicyError
+
+        try:
+            ai = AIConfig.from_settings(self.settings)
+            provider = "Ollama" if ai.summary_provider == "ollama" else "OpenAI"
+            cloud_access = (
+                "enabled (explicit opt-in)" if ai.cloud_enabled else "disabled"
+            )
+            summary_mode = (
+                "Local"
+                if provider == "Ollama"
+                else "Cloud (directory restrictions apply)"
+            )
+            summary_availability = (
+                providers["ollama"]["status"]
+                if provider == "Ollama"
+                else "not checked (no cloud probe)"
+            )
+            if provider == "OpenAI" and not os.environ.get("SEARCHIFY_OPENAI_API_KEY"):
+                errors.append("Cloud AI credential is missing.")
+                summary_availability = "credential missing; not checked"
+        except AIPolicyError as error:
+            errors.append(str(error))
+            provider, cloud_access, summary_mode, summary_availability = (
+                "Invalid configuration",
+                "blocked",
+                "Blocked",
+                "not checked",
+            )
+        ai_policy = {
+            "global_policy": "cloud permitted only for opted-in roles"
+            if cloud_access.startswith("enabled")
+            else "local-only / fail closed",
+            "cloud_access": cloud_access,
+            "roles": [
+                ["Summarization", provider, summary_mode, summary_availability],
+                [
+                    "Embeddings / query embeddings",
+                    "Ollama",
+                    "Local",
+                    providers["ollama"]["status"],
+                ],
+                [
+                    "Command planning",
+                    "Ollama",
+                    "Local only",
+                    "model missing"
+                    if providers["ollama"].get("command_model_installed") is False
+                    else providers["ollama"]["status"],
+                ],
+                [
+                    "Query planning",
+                    "Not implemented",
+                    "Not implemented",
+                    "not applicable",
+                ],
+                [
+                    "Dev-time agents",
+                    "Not implemented",
+                    "Not implemented",
+                    "not applicable",
+                ],
+            ],
+        }
         return {
+            "ai_policy": ai_policy,
             "pending_recommendations": recommendations,
             "timestamp": datetime.now(timezone.utc).isoformat(),
             "directories": [

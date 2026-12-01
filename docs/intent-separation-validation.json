@@ -1,0 +1,100 @@
+{
+  "scope": "Goal/subject interpretation separated from planning and approved execution",
+  "baseline": {
+    "tests": 333,
+    "result": "PASS",
+    "evidence": "intent-separation-baseline.log"
+  },
+  "offline": {
+    "tests": 344,
+    "result": "PASS",
+    "seconds": 5.794,
+    "evidence": "intent-separation-tests.log",
+    "command": "PYTHON_DOTENV_DISABLED=1 PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m unittest discover -s tests"
+  },
+  "local_ollama_planning": {
+    "result": "PASS",
+    "cases": 5,
+    "evidence": "intent-separation-live.log",
+    "executed_commands": false,
+    "context": "Synthetic /synthetic/project only; no actual file reads",
+    "notes": "Initial runs exposed extraneous scope precedence and invalid optional subject values. Fixed and all five rechecked. Model still normalized deesktop to Desktop; resolved path requires review."
+  },
+  "local_ollama_session": {
+    "result": "PASS",
+    "checks": 5,
+    "evidence": "intent-separation-session.log",
+    "reproduction": "PYTHON_DOTENV_DISABLED=1 PYTHONDONTWRITEBYTECODE=1 .venv/bin/python tests/intent_live.py",
+    "scope": "Temporary synthetic Project/Desktop, disposable local database, empty Supabase credentials; actual approved inspection dispatched through existing CLI."
+  },
+  "packaging": {
+    "result": "NOT VERIFIED",
+    "reason": "Isolated environment lacks setuptools.build_meta; offline no-build-isolation wheel command failed before building.",
+    "evidence": "intent-separation-wheel.log",
+    "prompt_resources": "Declared in pyproject.toml and exercised from checkout"
+  },
+  "changes": [
+    "searchify/ai/intent.py",
+    "searchify/ai/intent_planning.py",
+    "searchify/ai/command_planner.py",
+    "searchify/ai/prompts/intent.md",
+    "searchify/ai/prompts/planner.md",
+    "searchify/cli/execution.py",
+    "searchify/cli/session.py",
+    "searchify/cli/actions.py",
+    "searchify/cli/capabilities.py",
+    "searchify/cli/conversation.py",
+    "searchify/cli/location.py",
+    "searchify/cli/discovery.py",
+    "searchify/core/directory_discovery.py",
+    "tests/test_intent_separation.py",
+    "tests/intent_support.py",
+    "tests/test_conversation.py",
+    "tests/test_cli_agent.py",
+    "tests/intent_live.py",
+    "pyproject.toml",
+    "README.md",
+    "docs/DEVELOPER_GUIDE.md",
+    "docs/CONVERSATIONAL_PLANNER.md",
+    "docs/COMMAND_HANDBOOK.md"
+  ],
+  "source_sha256": {
+    "searchify/ai/intent.py": "f305beaa2aff0305cff97a18f9336958e48b7c37caff8cb62cb76371882f99a2",
+    "searchify/ai/intent_planning.py": "991b3feb4cf1a2c5547c7fedd29da96c3404542fb3f789d0584106b8082a639a",
+    "searchify/ai/command_planner.py": "c55528412ecc872df50a78e36564b1c311bab1290f64bc666a74ba8943bb272a",
+    "searchify/ai/prompts/intent.md": "5bbddf6ec42adc6181d730731792f8447e8bd1bed8008d3098e5dd0e360eb060",
+    "searchify/ai/prompts/planner.md": "8ad5b6f6e8c5a5012d01bd72e9a65c9d98fac7d8e9a72fcf7fc31ee32de62835",
+    "searchify/cli/execution.py": "c76f9207c7558e236932aa8a91c5805495eacea6c317fc5fa0c4d2e0453da0d2",
+    "searchify/cli/session.py": "3f2f634aad39706d640a74d8cb85da0ef1233606995876fdb70f859bbbcdf7e2",
+    "searchify/cli/actions.py": "4876910eb9616bd1940f8ade844ff60a14f4ad8a0c1eec0e349c2c2b8f0152a4",
+    "searchify/cli/capabilities.py": "e57f8596f9cd7313885d2f807f6a78a7e9085f1b3f4ecd2fbd844f1858caa7de",
+    "searchify/cli/conversation.py": "1ebd3754a157831155bfcee21b7e52f6ac4652bd5cfebfe1391e230127a46050",
+    "searchify/cli/location.py": "1de1f0ce263e28087da14ceae6f7a922200e80f4787c91b848f358104b5764ff",
+    "searchify/cli/discovery.py": "b877093f2d58eefb916f7e7379254b4f92285af887d1023a8beba1b400e6c898",
+    "searchify/core/directory_discovery.py": "b30a24a4f1a82658ad60a5e26f115ff21ee2a11f97e5477c9f692328b4efb4b8",
+    "tests/test_intent_separation.py": "f1335e2385c32723dfd624050f5f5e25a13558a1be565119310ddf37edd6d16f",
+    "tests/intent_support.py": "4e4078478076bfd12c8bb1e47a06b506ac6a87da7c3007a79c23414f420ebe5d",
+    "tests/test_conversation.py": "d24d8f1b2d3eec2aa438a81b4ef94143add3fa6ffe181c18d89f46bf93cf3817",
+    "tests/test_cli_agent.py": "f091c839ebc3c6bdf38b05ced20c9973f2bf38da8787264d7baa1582e0e04208",
+    "tests/intent_live.py": "9c3e32cc5fb89dfe8ee7dbdc3bdef4cde6918b595d6378bead0e9777a340de80",
+    "pyproject.toml": "cfa530181066811d0b60499b8fb5b33114ca510ab8d1e977e3f1830865c1d60d",
+    "README.md": "e78c5d8666123ccc139bb763b22d35e48b58cf8fe3ccc39c1bf36a4462d93f9f",
+    "docs/DEVELOPER_GUIDE.md": "8c8efe3ce9a566df3a632996d305ef926edfcb78170a49c0503bc2658bdc6138",
+    "docs/CONVERSATIONAL_PLANNER.md": "14105272b0f41d5c019475c015f154dda2a6120ba1ba2927a7590da592af943f",
+    "docs/COMMAND_HANDBOOK.md": "d1d7fc4110647767aa28edfc60572f4235d4cf5915a702cef78e499a92b61ca3"
+  },
+  "constraints": {
+    "committed": false,
+    "staged": false,
+    "production_data_used": false,
+    "new_dependencies": false,
+    "database_migrations": false,
+    "cloud_ai": false
+  },
+  "limitations": [
+    "Intent remains model-dependent; review paths/effects before approval.",
+    "No arbitrary file reader, shell or autonomous execution/replanning.",
+    "Explicit workflows remain bounded to three independently approved commands.",
+    "Historical Phase 1 and conversation evidence is preserved; this record does not re-audit all historical Phase 1 claims."
+  ]
+}

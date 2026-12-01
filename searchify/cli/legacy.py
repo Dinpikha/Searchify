@@ -11,7 +11,7 @@ Commands:
 - search: Legacy search supporting both metadata (FTS5) and semantic modes
 
 Search modes:
-- Metadata search (default): Uses local SQLite FTS5 index on filenames
+- Metadata search (default): Uses local SQLite substring matching on filenames
 - Semantic search (--semantic): Uses Supabase pgvector on summaries
 
 Both modes respect directory rules (include/exclude/protected) and
@@ -23,6 +23,9 @@ Used by: CLI app.py command dispatcher (legacy aliases)
 import sys
 from pathlib import Path
 
+from searchify.cli import output
+from searchify.cli import presentation as ui
+from searchify.cli.conversation import FileReference
 from searchify.cli.output import line, literal
 
 
@@ -67,7 +70,7 @@ def search(args):
     Execute legacy search command.
 
     Supports two modes:
-    1. Metadata search (default): Local FTS5 on indexed filenames
+    1. Metadata search (default): Parameterized SQLite matching on indexed filenames
     2. Semantic search (--semantic): Vector similarity on Supabase summaries
 
     Both modes filter results by directory rules and protected patterns.
@@ -84,7 +87,10 @@ def search(args):
     if not args.semantic:
         from searchify.indexer import search_files
 
-        search_files(args.query, args.limit)
+        if getattr(args, "details", False):
+            search_files(args.query, args.limit, details=True)
+        else:
+            search_files(args.query, args.limit)
         return 0
     from searchify.cli.workspace import local_paths
     from searchify.core.file_registry import FileRegistry
@@ -97,7 +103,8 @@ def search(args):
         registry.directories(), key=lambda d: len(Path(d["path"]).parts), reverse=True
     )
     rules = {d["id"]: registry.rules(d["id"]) for d in directories}
-    ranked = SearchService().search(args.query, limit=args.limit)
+    with ui.activity("Searching synced descriptions"):
+        ranked = SearchService().search(args.query, limit=args.limit)
     results = []
     # Only resolve/stat candidates after semantic ranking; never read their contents.
     for result in ranked:
@@ -123,6 +130,46 @@ def search(args):
             and not any(part in PROTECTED_DIRS for part in Path(relative).parts)
         ):
             results.append(result)
+    if output.is_interactive():
+        ui.report(
+            "SEARCH RESULTS",
+            summary=(
+                ("Query", args.query),
+                (
+                    "Search",
+                    f"Meaning · {len(results)} {'match' if len(results) == 1 else 'matches'} shown",
+                ),
+            ),
+            columns=("#", "File", "Match"),
+            rows=[
+                (str(n), ui.compact_path(row["path"]), ui.short(row["summary"], 85))
+                for n, row in enumerate(results, 1)
+            ],
+            details=[
+                (
+                    f"{n}. {row['path']}",
+                    f"Similarity: {row['similarity']:.4f}",
+                    row["summary"],
+                )
+                for n, row in enumerate(results, 1)
+            ],
+            references=[
+                FileReference(
+                    str(Path(row["path"]).absolute()), "semantic", (row["summary"],)
+                )
+                for row in results
+            ],
+            notes=(
+                "No matching summaries found."
+                if not results
+                else "Ranked by similarity; scores are not confidence percentages.",
+                "Original file contents were not read.",
+            ),
+            next_step="/details 1 for evidence · --details in the CLI",
+        )
+        if getattr(args, "details", False):
+            ui.show_details()
+        return 0
     if not results:
         line("No matching summaries found.")
     for position, result in enumerate(results, 1):

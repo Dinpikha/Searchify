@@ -1,0 +1,79 @@
+{
+  "scope": "Respect explicit shallow read limits and explain plans/blocks in plain language",
+  "baseline": {
+    "tests": 344,
+    "result": "PASS",
+    "evidence": "shallow-planning-baseline.log"
+  },
+  "offline": {
+    "tests": 352,
+    "result": "PASS",
+    "seconds": 4.178,
+    "evidence": "shallow-planning-tests.log",
+    "command": "PYTHON_DOTENV_DISABLED=1 PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m unittest discover -s tests"
+  },
+  "live_local_session": {
+    "result": "PASS",
+    "checks": 7,
+    "evidence": "shallow-planning-live.log",
+    "reproduction": "PYTHON_DOTENV_DISABLED=1 PYTHONDONTWRITEBYTECODE=1 .venv/bin/python tests/shallow_live.py",
+    "data": "Temporary synthetic Project/Desktop folders and disposable local database only; Supabase configuration replaced with empty values.",
+    "request": "can you inspect just the outer directories of the Desktop folder? do not peek inside",
+    "guard": "Reject scans under synthetic workspace except requested Desktop and app report/review/plan folders; assert Desktop scanned exactly once.",
+    "initial_harness_issue": "Initial guard incorrectly blocked app report directory checks during startup. Allowed only dedicated app report directories, reran successfully."
+  },
+  "changed_files": [
+    "searchify/ai/request_limits.py",
+    "searchify/ai/intent.py",
+    "searchify/ai/intent_planning.py",
+    "searchify/ai/prompts/intent.md",
+    "searchify/ai/prompts/planner.md",
+    "searchify/cli/actions.py",
+    "searchify/cli/app.py",
+    "searchify/cli/session.py",
+    "searchify/cli/location.py",
+    "searchify/cli/discovery.py",
+    "searchify/cli/execution.py",
+    "searchify/cli/capabilities.py",
+    "searchify/core/directory_discovery.py",
+    "tests/test_shallow_requests.py",
+    "tests/test_cli_agent.py",
+    "tests/test_conversation.py",
+    "tests/intent_live.py",
+    "tests/shallow_live.py",
+    "README.md",
+    "docs/COMMAND_HANDBOOK.md",
+    "docs/SHALLOW_PLANNING.md"
+  ],
+  "sha256": {
+    "searchify/ai/request_limits.py": "231ac3992bb94b60c9c4eac9313ed3cc7c7d17d23ce9926332a38d2592a65709",
+    "searchify/ai/intent.py": "89b4e4dd0e799d12984c78b5ae3ee55f6ad8e97a7d159c41e021477f57a53c90",
+    "searchify/ai/intent_planning.py": "47870ccbccff361dce64e907be919ba8a77bca29e05d5de915afe1943a93d785",
+    "searchify/ai/prompts/intent.md": "e3fbcc90793e6e0ac6300143ea7bf029c2a009c13b745d6dc29a7deeb1d9f018",
+    "searchify/ai/prompts/planner.md": "7d91aa822a9b948cdbc965124545c58ef8464b964563998600609318feeb70ed",
+    "searchify/cli/actions.py": "cd16510d5a83bad2c2ceefbd610739439f054fc205329eb564f2a528794e6574",
+    "searchify/cli/app.py": "a8d01f703d6f45939ea28870bb7b47bd28d6ad3873c27b130cb402f1c9af760c",
+    "searchify/cli/session.py": "5404708cae5950738e842e6ff260dfd00dbdc107412b4846ab7c31754fc038a7",
+    "searchify/cli/location.py": "d04d030bf5e87bad5f310b89f3b6776d0369b8ec2b073b4cf72ba94cba5d6397",
+    "searchify/cli/discovery.py": "b5183638599eb53935e7d6745c4b5766b7734fecf0d9e826a76130bd5b19089a",
+    "searchify/cli/execution.py": "beb5e8f8530d77f39f0e2a99e5af92f884d10dd16bffeda940826f57a332c135",
+    "searchify/cli/capabilities.py": "ce95726e47c9bfc64d90966418a9e27461a7237c81f7edcaf4d4a264e7fc8ae2",
+    "searchify/core/directory_discovery.py": "cdb724de485065ba70270a99a5df16629745b4b6d6a5e91d6082ab0d30d9e096",
+    "tests/test_shallow_requests.py": "8d11dea7df61f775edbf30a142ffb4a8269200af27663304db13afa18100b847",
+    "tests/test_cli_agent.py": "90ed96e6543a04fa19115fcc7e6e5ed284a1c75fe2a3ac0514616908fb71a43f",
+    "tests/test_conversation.py": "5096af7b8b05ad0fb5b90d2a5acca4addfee7dbaa82b353c9ccaf996a628915c",
+    "tests/intent_live.py": "4533c3a770bc8d75b936eed8f87ee78762f78ea8318adf05614bbd073bd7a102",
+    "tests/shallow_live.py": "730570c0ee9ba0edcc56433000b925ee818840ecd032afc494f81210ce61fb0d",
+    "README.md": "a26eb4c47deef16aae3da4154603b19e8bd288315d3a6d1cc14cd8f999037092",
+    "docs/COMMAND_HANDBOOK.md": "95acca2744cebd8bd6c4c2a42dc575a8b0976c0fef34459658347e7742fbac85",
+    "docs/SHALLOW_PLANNING.md": "69629b79b63a61c6f490b13dc78ec73c38363abddffc06effc2eb4eb53c9cd5d"
+  },
+  "no_commits_or_staging": true,
+  "new_dependencies": false,
+  "database_migrations": false,
+  "limits": [
+    "Conservative explicit phrase detection, not proof of understanding all paraphrases.",
+    "Shallow name resolution may ask for a full path instead of performing deeper discovery.",
+    "Historical evidence records remain historical."
+  ]
+}

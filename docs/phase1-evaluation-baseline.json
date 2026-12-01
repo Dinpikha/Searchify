@@ -1,0 +1,133 @@
+{
+  "benchmark_version": 1,
+  "dataset_version": 1,
+  "dataset_sha256": "b9058e5b8a5550740351c6103bf919653c2e3462f63bb01c2a1a63508c4587fb",
+  "k": 3,
+  "mrr_cutoff": 3,
+  "status": "passed",
+  "metrics": {
+    "precision_at_k": 0.38095238095238093,
+    "recall_at_k": 1.0,
+    "mrr": 1.0
+  },
+  "configuration": {
+    "retrieval": "SearchService -> SemanticSearch -> match_file_summaries",
+    "embedding_model": "embeddinggemma-2:270m",
+    "dimensions": 768,
+    "python_version": "3.15.0",
+    "supabase_sdk_version": "2.34.1",
+    "ollama_version": "0.40.11",
+    "embedding_model_digest": "3963be2b16735897054a438b91f1bc64bf454df624967280be2a2d41874131aa",
+    "persistence": "disposable Supabase PostgreSQL / pgvector",
+    "summaries": "fixed synthetic descriptions v1; actual SummaryService persistence",
+    "ai_policy": "local-only",
+    "database_migrations": [
+      "20261111132250_remote_schema.sql",
+      "20261111143825_remote_schema.sql",
+      "20261112160000_summary_semantic_search.sql",
+      "20261114120000_filter_unavailable_summary_search.sql"
+    ]
+  },
+  "queries": [
+    {
+      "query_id": "billing",
+      "retrieved": [
+        "refunds",
+        "invoice",
+        "release"
+      ],
+      "expected": [
+        "invoice",
+        "refunds"
+      ],
+      "precision_at_k": 0.6666666666666666,
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "query_id": "forecast",
+      "retrieved": [
+        "weather",
+        "garden",
+        "invoice"
+      ],
+      "expected": [
+        "weather"
+      ],
+      "precision_at_k": 0.3333333333333333,
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "query_id": "planting",
+      "retrieved": [
+        "garden",
+        "weather",
+        "refunds"
+      ],
+      "expected": [
+        "garden"
+      ],
+      "precision_at_k": 0.3333333333333333,
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "query_id": "borrowing",
+      "retrieved": [
+        "library",
+        "refunds",
+        "auth"
+      ],
+      "expected": [
+        "library"
+      ],
+      "precision_at_k": 0.3333333333333333,
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "query_id": "sessions",
+      "retrieved": [
+        "auth",
+        "library",
+        "release"
+      ],
+      "expected": [
+        "auth"
+      ],
+      "precision_at_k": 0.3333333333333333,
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "query_id": "holiday",
+      "retrieved": [
+        "travel",
+        "garden",
+        "weather"
+      ],
+      "expected": [
+        "travel"
+      ],
+      "precision_at_k": 0.3333333333333333,
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "query_id": "deployment",
+      "retrieved": [
+        "release",
+        "garden",
+        "refunds"
+      ],
+      "expected": [
+        "release"
+      ],
+      "precision_at_k": 0.3333333333333333,
+      "recall_at_k": 1.0,
+      "reciprocal_rank": 1.0
+    }
+  ],
+  "repeatability_verified": true
+}

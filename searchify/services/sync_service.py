@@ -302,7 +302,7 @@ class SyncService:
                 status,
                 error=row.get("error"),
                 remote_id=remote_id,
-                summary_model=settings.SUMMARY_MODEL
+                summary_model=self._summary_identity(entry)
                 if outcome == "completed"
                 else None,
                 embedding_model=settings.EMBEDDING_MODEL
@@ -313,6 +313,16 @@ class SyncService:
                 else None,
             )
         return row
+
+    def _summary_identity(self, entry):
+        from searchify.ai.providers import RoleClient, summary_identity
+
+        client = getattr(self.summarizer, "client", None)
+        if self.summarizer is not None and not isinstance(client, RoleClient):
+            return self.summarizer.model_name
+        return summary_identity(
+            self.registry, entry["path"], getattr(client, "config", None)
+        )
 
     def _valid_remote_summary(self, remote, entry, state):
         """
@@ -343,7 +353,7 @@ class SyncService:
         if (
             state.get("status") == "completed"
             and state.get("content_hash") == entry["content_hash"]
-            and state.get("summary_model") == settings.SUMMARY_MODEL
+            and state.get("summary_model") == self._summary_identity(entry)
             and state.get("embedding_model") == settings.EMBEDDING_MODEL
             and state.get("summary_version") == settings.SUMMARY_VERSION
         ):
@@ -353,7 +363,7 @@ class SyncService:
         if (
             not summary
             or summary.get("source_content_hash") != entry["content_hash"]
-            or summary.get("model_name") != settings.SUMMARY_MODEL
+            or summary.get("model_name") != self._summary_identity(entry)
             or summary.get("summary_version", 1) != settings.SUMMARY_VERSION
         ):
             return False
@@ -804,7 +814,7 @@ class SyncService:
                     needed = entry.get("eligible") and not (
                         entry["change"] == "unchanged"
                         and state.get("status") == "completed"
-                        and state.get("summary_model") == settings.SUMMARY_MODEL
+                        and state.get("summary_model") == self._summary_identity(entry)
                         and state.get("embedding_model") == settings.EMBEDDING_MODEL
                         and state.get("summary_version") == settings.SUMMARY_VERSION
                     )

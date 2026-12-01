@@ -77,3 +77,24 @@ class RepositorySyncTests(unittest.TestCase):
         query.execute.return_value=types.SimpleNamespace(data=[])
         value.update_summary_status('f','processing',content_hash='HASH',expected_status='pending')
         query.in_.assert_called_once_with('status',['indexed','metadata_only'])
+
+
+class EmptySDKResponseTests(unittest.TestCase):
+    def test_none_response_is_an_absent_file_or_directory(self):
+        value, query = repository()
+        query.execute.return_value = None
+        self.assertIsNone(value.get_file('synthetic-missing'))
+        self.assertIsNone(value.get_directory('synthetic-missing'))
+
+    def test_none_response_is_an_absent_summary_or_vector(self):
+        from pipeline_support import repositories, MemorySupabase
+        client = MemorySupabase()
+        _, summaries = repositories(client, client.owner, '/synthetic/index.db')
+        query = Mock()
+        for method in ('select', 'eq', 'maybe_single'):
+            getattr(query, method).return_value = query
+        query.execute.return_value = None
+        summaries.client = Mock()
+        summaries.client.table.return_value = query
+        self.assertIsNone(summaries.get_summary('synthetic-missing'))
+        self.assertIsNone(summaries.get_summary_embedding('synthetic-missing'))

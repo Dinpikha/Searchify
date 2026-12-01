@@ -18,6 +18,8 @@ from types import ModuleType, SimpleNamespace
 import uuid
 from unittest.mock import patch
 
+from corpus import canary
+
 from searchify.ai.ollama_client import OllamaClient
 from searchify.ai.summarizer import Summarizer
 from searchify.ai.embeddings import Embeddings
@@ -222,7 +224,7 @@ class PipelineWorkspace:
         self.temp=tempfile.TemporaryDirectory(prefix='searchify-e2e-')
         self.base=Path(self.temp.name).resolve(); self.root=self.base/'registered'; self.root.mkdir()
         self.registry=FileRegistry(self.base/'metadata.db')
-        self.canaries=['SOURCE_CANARY_'+uuid.uuid4().hex for _ in range(3)]
+        self.canaries=[canary(0, f'pipeline:{index}') for index in range(3)]
         self.sources=[
             '# '+self.canaries[0]+'\ndef invoice_total(items, tax):\n    return sum(items) * (1 + tax)\n',
             '# '+self.canaries[1]+'\ndef forecast_temperature(readings):\n    return sum(readings) / len(readings)\n',

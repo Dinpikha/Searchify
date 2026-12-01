@@ -1,0 +1,178 @@
+{
+  "record_version": 1,
+  "recorded_at_utc": "2026-11-29T18:58:44.312927+00:00",
+  "status": "PASS within documented supported capabilities",
+  "baseline": {
+    "tests": 291,
+    "result": "OK",
+    "log": "/tmp/searchify-conversation-baseline.log",
+    "preserved": true
+  },
+  "offline_tests": {
+    "tests": 330,
+    "new_tests": 39,
+    "result": "OK",
+    "remaining_failures": 0,
+    "command": "PYTHON_DOTENV_DISABLED=1 PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m unittest discover -s tests",
+    "log": "/tmp/searchify-conversation-tests.log"
+  },
+  "live_conversation": {
+    "provider": "local Ollama",
+    "data": "disposable synthetic project only",
+    "checks": {
+      "exit_success": true,
+      "greeting": true,
+      "cwd": true,
+      "importance": true,
+      "followup_evidence": true,
+      "second_result_location": true,
+      "python_listing": true,
+      "filtered_result_location": true,
+      "no_workspace_writes": true,
+      "no_path_clarification": true
+    },
+    "log": "/tmp/searchify-conversation-live-final.log",
+    "cloud_ai_adapter_trapped": true
+  },
+  "live_sequence": {
+    "provider": "local Ollama",
+    "actions": [
+      "add_folder",
+      "index",
+      "search"
+    ],
+    "mode": "planning only; no generated commands executed",
+    "log": "/tmp/searchify-sequence-live-final.log"
+  },
+  "execution_integration": "Existing CLI dispatcher tested with synthetic registration, indexing, retrieval, importance and inspection, with mocked model responses and separate approvals.",
+  "registry": {
+    "native_parser_pages": 22,
+    "assistant_action_ids": 18,
+    "source": "actual argparse tree",
+    "new_flags_automatically_authorized": false
+  },
+  "bounds": {
+    "max_execution_steps": 3,
+    "max_model_calls_per_turn": 4,
+    "history_exchanges": 6,
+    "history_chars_per_side": 400,
+    "cached_result_references": 50,
+    "result_references_sent_to_model": 20,
+    "max_prompt_chars": 60000,
+    "max_response_chars": 16384
+  },
+  "initial_validation_findings_resolved": [
+    "Combined response schema misclassified actions and generated unnecessary extra commands.",
+    "Whole-sequence generation omitted registration or repeated search; explicit clauses now constrain per-step selection.",
+    "Spelling hints could corrupt valid command words; known words and quoted literals are preserved.",
+    "Model omitted requested Python-only presentation; trusted postprocessing now filters observed results consistently.",
+    "Pending clarification and natural-language controls could shadow new/literal requests; explicit request precedence is tested."
+  ],
+  "environment_notes": [
+    "Sandboxed loopback smoke attempts required approved local-network execution. Offline test results are recorded separately."
+  ],
+  "database_migrations_changed": false,
+  "configuration_changed": false,
+  "dependencies_added": false,
+  "production_supabase_used": false,
+  "production_credentials_used": false,
+  "committed": false,
+  "pushed": false,
+  "staged_by_this_task": false,
+  "files": [
+    {
+      "path": "searchify/ai/command_planner.py",
+      "purpose": "Bounded intent routing, registry-aware command selection, spelling aids, per-clause sequence planning and validated result views.",
+      "sha256": "da250b01224695c13ec2c683104356dc32333ff16d5302f93f5f3ba1cf4e5c0c"
+    },
+    {
+      "path": "searchify/ai/providers.py",
+      "purpose": "Context-local assistant AI policy; local model identity and provider-pin restoration.",
+      "sha256": "a220877fd8eff81f051f674cb53ce9f0a34a970537152e148563f7d2aae5a394"
+    },
+    {
+      "path": "searchify/cli/actions.py",
+      "purpose": "Six response types, strict bounded plan schema, parser round-trip and standalone-only flag rejection.",
+      "sha256": "8b43f08d370ff761f53ecf3c4db26a62c44e3a44efe30fb23bacc67ac7462b17"
+    },
+    {
+      "path": "searchify/cli/capabilities.py",
+      "purpose": "Actual argparse tree discovery, alias metadata, effects/prerequisites/examples and synchronization guards.",
+      "sha256": "1ce95161aee223b0dc27f8884eae6fe00961b6a735be82276a5a631a574a2d0a"
+    },
+    {
+      "path": "searchify/cli/conversation.py",
+      "purpose": "Bounded factual memory, discussed subject, numbered references, context-only replies and evidence postprocessing.",
+      "sha256": "1dd4f7438bad92ff55bb44570d4b179f603d94d472c1f2d50f45afee48ecfd8d"
+    },
+    {
+      "path": "searchify/cli/session.py",
+      "purpose": "Use intent decisions in the existing loop and dispatcher; fresh review/approval/verification for each step.",
+      "sha256": "4eab2a74ad7ad57f4562996dea97854feddd0a5fc1aac9cd09291736dbac1943"
+    },
+    {
+      "path": "searchify/cli/location.py",
+      "purpose": "Lazy directory discovery after action classification and trusted cwd availability/policy facts.",
+      "sha256": "9803bfe448353d51063dd91da3b8002da46615d9712c02ad85fa4d3d6d3dcf69"
+    },
+    {
+      "path": "searchify/cli/presentation.py",
+      "purpose": "Attach sanitized typed references to successful in-memory reports.",
+      "sha256": "cccbef93362d59069195db937cfffde81b9e1410e5f5275fe0b2412553ebb83e"
+    },
+    {
+      "path": "searchify/cli/importance.py",
+      "purpose": "Publish canonical analyzed file references and static evidence.",
+      "sha256": "f7e96536bd7cefbf6b5527e8682e7b87f5349a26f1a0b2a1543d89fbe9977010"
+    },
+    {
+      "path": "searchify/cli/discovery.py",
+      "purpose": "Publish actual inspected file/folder references.",
+      "sha256": "ba1345fdaae5c2756d66f270c879565e1661d2e78c1f189cafab17fe9f97cb01"
+    },
+    {
+      "path": "searchify/cli/legacy.py",
+      "purpose": "Publish semantic result references and correct filename search documentation.",
+      "sha256": "bc0bffedb4dc73ac8d0dfcc546c9f6453d9cd93d6c2e242baaf46bbdfbc0347b"
+    },
+    {
+      "path": "searchify/indexer.py",
+      "purpose": "Publish filename-search references without changing retrieval semantics.",
+      "sha256": "c2fedca624cfd0737c9094fa81e11ac8a690be2c587054297616c4e06783a3e9"
+    },
+    {
+      "path": "searchify/cli/guide.py",
+      "purpose": "Document questions and separately approved bounded sequences.",
+      "sha256": "1aaa8d037e263760d5ca5413d37a389733101fb285ffcdfbfee26c67bcd477e0"
+    },
+    {
+      "path": "tests/test_conversation.py",
+      "purpose": "Deterministic registry, intent, context, sequence, privacy, literal-command and integration coverage.",
+      "sha256": "444db41d7b8e24a5a15287e01d2ca423e2fa5bd444ddc1dcbd1fa6d440a2548f"
+    },
+    {
+      "path": "README.md",
+      "purpose": "User workflows, local-AI guarantees, session memory and limits.",
+      "sha256": "0989458193ce2092c3ee5fe02c92468c9a3bb34b286ab70c56369bd317f1ecd7"
+    },
+    {
+      "path": "docs/DEVELOPER_GUIDE.md",
+      "purpose": "Updated architecture and developer contracts.",
+      "sha256": "2765f383ee520af43fbc23c78f81b630fe48b17422f9c820bcdc898f57ab4b88"
+    },
+    {
+      "path": "docs/CONVERSATIONAL_PLANNER.md",
+      "purpose": "Architecture, root causes, discovery, bounds, privacy, test strategy and limitations.",
+      "sha256": "60b7b288b02591eb52da55e7c98deab157032d5d66d4ddc2118df7236102c769"
+    }
+  ],
+  "record_file": "docs/conversation-validation.json",
+  "limitations": [
+    "Local model interpretation quality varies; deterministic state answers and literal commands remain available.",
+    "File explanation uses existing static Python evidence or stored descriptions, not arbitrary deep source understanding.",
+    "Python-only finding filters a bounded immediate listing, not recursive extension search.",
+    "Sequences require explicit clauses; intermediate evidence explanations need separate requests and no autonomous replanning occurs.",
+    "Session references are bounded snapshots; external file changes are not implicitly reread.",
+    "Advanced native flags remain standalone-only until explicitly authorized in assistant fields."
+  ]
+}

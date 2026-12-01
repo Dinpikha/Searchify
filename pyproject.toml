@@ -1,6 +1,6 @@
 # Python packaging contract: setuptools discovers the searchify namespace,
 # installs runtime integrations, and exposes cli.app through __main__.
-# Only terminal ANSI artwork is included as UI package data.
+# Package data includes terminal artwork, evaluation data and planner instructions.
 
 [build-system]
 requires = ["setuptools>=68", "wheel"]
@@ -21,3 +21,10 @@ namespaces = true
 
 [tool.setuptools.package-data]
 "searchify.ui" = ["*.ansi"]
+"searchify.evaluation" = ["*.json"]
+
+"searchify.ai" = ["prompts/*.md"]
+
+[tool.ruff]
+# Keep fixes compatible with the oldest interpreter in the CI matrix.
+target-version = "py310"

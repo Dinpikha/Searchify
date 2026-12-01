@@ -15,6 +15,7 @@ Used by: All CLI commands for safe output
 
 import os
 import re
+import sys
 from functools import lru_cache
 
 
@@ -64,7 +65,24 @@ def _console():
         from rich.console import Console
     except ImportError:
         return None
-    return Console()
+    plain = "NO_COLOR" in os.environ or os.getenv("TERM") == "dumb"
+    return Console(no_color=plain, color_system=None if plain else "auto")
+
+
+def is_interactive():
+    """Presentation only; never infer permission to run an operation from a TTY."""
+    return sys.stdin.isatty() and sys.stdout.isatty()
+
+
+def heading(value):
+    """A small brand accent, with the same redaction and plain-text fallback."""
+    console = _console()
+    if console is None:
+        line(value)
+    else:
+        console.print(
+            literal(value), style="bold magenta", markup=False, highlight=False
+        )
 
 
 def line(value=""):
@@ -79,7 +97,9 @@ def line(value=""):
     if console is None:
         print(text)
     else:
-        console.print(text, markup=False, highlight=False, soft_wrap=True)
+        console.print(
+            text, markup=False, highlight=False, soft_wrap=not is_interactive()
+        )
 
 
 def table(title, columns, rows):

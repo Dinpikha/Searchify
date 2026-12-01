@@ -4,7 +4,7 @@ This is a guided tour of the implementation. Read [the recommended path](#3-the-
 
 ## 1. Start here: understanding the project
 
-Searchify is a Python CLI for discovering local files. It registers explicit directory roots, inventories their metadata, detects content changes, generates descriptions using local Ollama models, and stores derived summaries and vectors in Supabase for semantic retrieval. It also offers local filename search, diagnostics, saved synchronization reports, and conservative review/organization proposals.
+Searchify is a Python CLI for discovering local files. It registers explicit directory roots, inventories their metadata, detects content changes, generates descriptions using local Ollama models by default (or explicitly opted-in cloud summarization), and stores derived summaries and vectors in Supabase for semantic retrieval. It also offers local filename search, diagnostics, saved synchronization reports, and conservative review/organization proposals.
 
 The application has three different kinds of operations:
 
@@ -102,7 +102,7 @@ The directory boundaries describe responsibilities, not separate deployable appl
 | [intelligence](../searchify/intelligence) | Active query-specific embedding validation; other files reserve future capabilities. | QueryEmbeddings extends the AI embedding provider for SearchService. |
 | [retrieval](../searchify/retrieval) | Active semantic repository adapter; other files are placeholders. | SearchService → SemanticSearch → SummaryRepository → SQL RPC. |
 | [reporting](../searchify/reporting) | Safe outcome structures, error classification, append-only JSON publication and reading. | Sync produces reports; CLI renders them; recommendation commands optionally save artifacts. |
-| [ui](../searchify/ui) | Packaged ANSI artwork and banner rendering. | Used by the welcome screen; separate from general CLI output helpers. |
+| [ui](../searchify/ui) | Compact terminal wordmark and retained artwork assets. | Routine banners preserve scrollback and stay quiet in redirected output. |
 | [supabase](../supabase) | Remote database contract and local stack configuration. | Python repositories must agree with migrations; SQL tests exercise actual database behavior. |
 | [tests](../tests) | Behavior verification with temporary files, fake remote state/HTTP, and an explicit live runner. | Exercises production modules without requiring normal tests to access providers. |
 
@@ -487,7 +487,7 @@ Dependencies below name implementation layers rather than every imported standar
 | [retrieval/semantic_search.py](../searchify/retrieval/semantic_search.py) | Semantic repository adapter and limit contract | SummaryRepository, settings | SearchService |
 | [reporting/sync_report.py](../searchify/reporting/sync_report.py) | Safe errors/outcomes/counts and report publication | Filesystem, diagnostic allowlists | Services and CLI |
 | [reporting/history.py](../searchify/reporting/history.py), [artifacts.py](../searchify/reporting/artifacts.py) | Existing report reads and atomic artifact publication | Local JSON/filesystem | Reports, health, explicit recommendation saves |
-| [ui/mascot.py](../searchify/ui/mascot.py) | Packaged banner/art rendering | ANSI asset | Welcome and sync |
+| [ui/mascot.py](../searchify/ui/mascot.py) | Compact terminal wordmark, no screen clearing | CLI output helpers | Sync and summarize |
 | [migrate_directories.py](../searchify/migrate_directories.py), [migrate_files.py](../searchify/migrate_files.py) | Standalone local-to-remote metadata migration | Local metadata, authenticated Supabase client | Manual module execution; not the normal sync entry |
 
 Reserved modules have no active business implementation: [core/hasher.py](../searchify/core/hasher.py), [services/indexing_service.py](../searchify/services/indexing_service.py), [intelligence/query_understanding.py](../searchify/intelligence/query_understanding.py), [intelligence/reranker.py](../searchify/intelligence/reranker.py), [intelligence/summarizer.py](../searchify/intelligence/summarizer.py), [retrieval/pipeline.py](../searchify/retrieval/pipeline.py), [retrieval/lexical_search.py](../searchify/retrieval/lexical_search.py), [retrieval/fusion.py](../searchify/retrieval/fusion.py), and [retrieval/deep_search.py](../searchify/retrieval/deep_search.py). Do not start a current-behavior fix in these files.
@@ -665,3 +665,313 @@ These are observable implementation choices. Where a motivation is inferred, it 
 - **Recommendations remain proposals.** Review reports evidence and inspection coverage; organization proposes conservative root-level moves with blockers. There is no move/delete/upload execution engine behind those commands, and a present backup directory is not proof of recoverability.
 
 Future retrieval fusion, reranking, HTTP endpoints, richer parsers or proposal execution would be new capabilities. The reserved modules are potential extension locations, not architectural guarantees or working dependencies of today's commands.
+
+
+## 10. Phase 1 — Trust Foundation
+
+The current privacy policy is implemented in `config/ai_policy.py` and
+`ai/providers.py`. `AIConfig` validates role selections centrally; `RoleClient`
+uses Ollama by default and permits only the explicitly opted-in OpenAI summary
+role. Embeddings and query embeddings remain local. Query planning and dev-time
+agents remain unimplemented, including in diagnostics.
+
+`SummaryService.process_file` enters a directory authorization scope derived from
+registered local metadata. Existing canonical-path, source-hash and eligibility
+checks still run before generation. The role boundary reloads directory policy
+before each request, checks it again at the cloud transport boundary, and pins
+the selected provider for the file. Changing policy during a multi-chunk run
+aborts further processing rather than mixing provider provenance. A local-only
+ancestor restricts nested registrations. Unknown registrations cannot authorize
+cloud processing. Injected test providers are trusted test boundaries; supported
+production providers always go through `RoleClient`.
+
+Directory policy adds `ai: inherit|local-only` to the existing validated JSON
+rules. Old rules default to inherit; cloud remains globally disabled by default.
+Registration and configuration CLI updates use the workspace lock and preserve
+privacy overrides across profile changes. No SQL schema change is needed.
+Cloud summary provenance is stored as `openai:<model>` in existing model fields;
+legacy Ollama model names remain unchanged. Reuse checks resolve the effective
+provider per directory. Existing database migrations were not modified.
+
+`ai/openai_client.py` implements only the opted-in chat-completions summary
+adapter with the standard library. It fixes the HTTPS destination, disables
+redirects/proxies, requests `store=false`, and sanitizes failures. This flag is
+not a claim about provider retention policy. Credentials are loaded only for an
+authorized call and are absent from settings representations and reports. There
+is no cloud fallback. The request contract follows the
+[official Chat API reference](https://developers.openai.com/api/reference/resources/chat).
+
+The deterministic corpus and its in-memory manifest are in `tests/corpus.py`.
+`tests/privacy_support.py` audits actual persisted state, while existing audited
+repository wrappers also reject prohibited writes before persistence. Long
+opaque source-token echoes are rejected deterministically in addition to the
+existing summary checks. This remains conservative pattern detection, not a
+complete guarantee against paraphrased or transformed sensitive information.
+
+`tests/phase1_live.py` is deliberately excluded from offline discovery. It reuses
+the existing literal-loopback target/dual-opt-in validation and creates new test
+users with nonpersisting SDK sessions. Its synthetic canary scenarios cover
+success, source echo, embedding failure, persistence failure and retry, auditing
+all relevant owner-scoped tables including historical chunk/vector tables.
+Cleanup deletes only test-owned users/rows and is verified. The real SDK's empty
+`maybe_single()` response can be `None`; repository reads now handle that absence
+without losing owner predicates or swallowing provider errors.
+
+`evaluation/benchmark.py` computes metrics from actual `SearchService` results;
+it contains no alternate ranking algorithm. `evaluation/dataset.json` fixes eight
+files, curated descriptions and seven query relevance sets. Stable dataset IDs
+map to disposable database IDs. The saved baseline records local model/runtime
+versions and the model digest. Curated descriptions intentionally isolate retrieval
+quality from model summarization variance. The existing `tests/live_pipeline.py`
+separately exercises actual local model summarization and generation validation.
+The runner distinguishes quality failures from execution failures and exits
+nonzero for both. Benchmark repeatability is checked against the same model and
+database configuration; different model versions may change rankings.
+
+See README's Phase 1 sections for exact offline/live commands and saved evidence.
+The original baseline record remains unchanged; its two missing-dependency
+failures are separate from subsequent regression results. No production rollout
+or application-user migration was performed during Phase 1 verification.
+
+## 11. CLI experience and onboarding
+
+The interactive entry point is a compact approved-command session (see section
+12). `cli/workspace.welcome` delegates to `cli/session.run`; startup reads existing
+workspace evidence with offline health checks. The compact `cli/home.render`
+helper remains available for static workspace views. Startup does not probe
+providers or initialize data; unknown values never become invented counts.
+
+Redirected startup retains the established detailed status fields. `status` and
+`doctor` remain the detailed views, including their existing flags and probe
+semantics. Interactive sync uses throttled static batch updates and a short final
+summary; `--verbose` and redirected sync retain the detailed report rendering.
+Persisted JSON report formats and exit codes are unchanged.
+
+`cli/guide.py` formats grouped root help and contextual examples with the existing
+argparse parser. Help remains independent of AI/SDK/configuration imports. Parser
+errors retain exit code 2 and suggest valid commands without exposing secrets.
+Add new commands to the guide alongside parser registration and examples.
+
+`cli/onboarding.py` provides read-only setup/privacy/provider guides. Its explicit
+`--interactive` option requires terminal input/output, accepts a folder path,
+defaults to local-only AI, previews the command and asks before invoking the
+existing folder-registration handler. Cancellation/EOF makes no registration;
+no indexing, synchronization, provider reconfiguration or credential collection
+is performed. Provider guidance describes existing settings rather than adding
+a parallel configuration system.
+
+`cli/output.py` owns redaction and terminal styling. Rich is reused without a new
+UI dependency. `NO_COLOR` or `TERM=dumb` disables ANSI styling; terminal text wraps
+to the available width. A plain-text fallback keeps navigation usable without
+Rich. No routine command clears the terminal or renders the large ANSI artwork.
+`tests/test_cli_ux.py` covers truthful empty/failed states, real read-only startup,
+help discovery, secret redaction, guided registration/cancellation, pipe safety,
+plain output, narrow terminals and compact progress.
+
+
+## 12. Local approved-command assistant
+
+A bare `searchify` opens the input-box session when stdin/stdout are terminals;
+`searchify chat` explicitly requests it. Redirected root startup retains the
+existing status view; explicit chat refuses non-interactive input. Existing
+standalone commands, flags, exit codes, database schemas and report JSON formats
+are unchanged. The prompt uses standard input and optional standard-library
+readline editing; there is no heavy UI dependency or shell subprocess executor. The loop waits
+for a new user request and approval instead of autonomously chaining tools.
+
+`ai/command_planner.py` uses the new `command-planning` role through `RoleClient`.
+That role is strictly local Ollama, including when global summary policy permits
+OpenAI. `SEARCHIFY_COMMAND_PROVIDER` rejects any value other than `ollama`.
+`SEARCHIFY_COMMAND_MODEL` defaults to the existing summary model. The planning
+transport has a 60-second timeout and no automatic retry or cloud fallback.
+Doctor includes the role and checks the configured planning model's installation.
+This is command selection, not the still-unimplemented retrieval query planner.
+
+`cli/actions.py` defines a closed typed vocabulary and constructs immutable argv.
+Ollama receives a generated JSON schema using its
+[structured generation API](https://docs.ollama.com/api/generate), and a separate
+strict validator rejects unknown actions/options, wrong types, invalid limits,
+unsolicited/overlong step sequences, approval flags, malformed/truncated output and sensitive-looking
+inputs. Positional data follows `--`, so strings beginning with option prefixes
+cannot change CLI flags. Display uses shell quoting only for readability;
+execution calls `cli.app.main` with argv, never a shell. Literal supported
+`searchify ...` commands typed in the session follow the same approval gate.
+Advanced standalone flags outside the session vocabulary are refused there.
+
+`cli/action_review.py` captures local metadata and builds trusted before/expected
+checks. Global operations explicitly say they cover all registered folders.
+Folder registration checks existence and defaults to local-only; re-registration
+is refused to avoid inadvertently resetting existing profiles. Sync previews
+explain local source hashing; actual sync/summary actions disclose the configured
+local-only assistant summary provider and derived-data synchronization. Unknown prerequisites block
+execution where applicable. No original file is opened for planning; credential values, report bodies and
+authentication records are not added to its context. Registered paths may include
+local user names. Up to 20 folder paths, counts, the last
+executed command, six short exchanges, pending clarification and three unresolved
+clarification exchanges stay in memory. Successful reports add up to 50 typed file
+references (20 included in model context); no source/evidence bodies are included
+in model context and no transcript/history file is written by Searchify.
+
+`cli/session.py` displays the exact validated command and asks `Run this command?
+[y/N]`. Only y/yes approves; cancellation, EOF, model-supplied approval and existing
+command `--yes` flags cannot bypass this gate. Before dispatch it rechecks a
+workspace/policy stamp and target directory identity. This is a stale-plan check,
+not a cross-process transaction; existing backend locks, source verification and
+per-request privacy checks remain authoritative. After dispatch it reads actual
+state, verifies folder/index changes or a fresh sync report, and reports pending
+work and failures without claiming that exit code zero universally proves success.
+Folder unregistration passes `--yes` to the existing handler only after the
+session's explicit approval; originals and remote records are retained.
+
+Model output is never displayed as hidden reasoning or trusted success evidence.
+The UI's rationale/effect descriptions come from the fixed action vocabulary.
+Planning failures and provider exceptions are redacted and cannot execute an
+alternative. Ctrl-C cancels input/planning; Ctrl-D or /exit leaves the session.
+`tests/test_cli_agent.py` covers malicious plan data, argv/options isolation,
+local-only planning with global cloud opt-in, error/fallback boundaries,
+confirmation/cancellation, stale approval, multi-turn clarification, real synthetic
+registration/index/search, source-content exclusion and non-interactive safety.
+
+### Directory awareness and bounded discovery
+
+`cli/location.py` supplies actual cwd, up to 20 immediate directory names and the
+selected folder to the local planner. “Here” resolves locally; named references
+use `core/directory_discovery.py` and ask for numbered selection on ambiguity.
+An explicit selection overrides a conflicting model directory argument. A path
+clarification for an overview request can become an approved metadata inspection
+of the known folder; importance requests use the separate approved source review; it does not infer importance or read source contents.
+
+Traversal defaults to cwd, parent and home, with depth 4 (CLI maximum 6), 2000
+visited directories, 20000 entries and a best-effort one-second budget between
+filesystem calls. It prunes hidden/protected/system/dependency directories and
+symlinks, skips unreadable locations and does not walk filesystem roots. A
+10-second, at-most-2000-listing in-memory cache avoids repeated enumeration.
+There is no background scan, persisted inventory or whole-computer guarantee.
+`locate --root` restricts discovery to the specified subtree. Mounted/slow
+filesystems can exceed the time budget inside an OS call.
+
+`cli/discovery.py` implements standalone `locate` and `inspect`. Inspection lists
+at most 2000 immediate entries (display limit defaults to 30), using names and
+stat sizes only. Protected filenames are omitted. Registration, AI, source
+extraction and database configuration are not prerequisites. Assistant actions
+use the same review/approval/stale-target gate as existing commands. Discovery
+before planning is limited to folder metadata; source-file inspection remains
+an explicitly approved action. `tests/test_directory_discovery.py` and assistant
+session tests exercise synthetic trees, ambiguity, cancellation, exclusions,
+symlinks, scope/scan limits, cache revalidation and repeated path questions.
+
+### Permission-gated importance review and exit help
+
+`importance [directory]` is a separate source-reading action; `inspect` retains
+its metadata-only contract. Session importance questions promote a listing or
+path clarification to this action when a folder is known. Folder discovery and
+before-checks inspect names only. Approval explains selected file count and caps:
+80 files, 32 KiB per file, 512 KiB total, 4000 directory entries and depth 6.
+Standalone use asks for approval in a terminal; `--yes` explicitly authorizes
+reading for scripts. Inside the session `--yes` never bypasses its approval gate.
+
+`core/importance.py` reads UTF-8 Python, Markdown/reStructuredText, README.txt and
+pyproject files. It excludes hidden/protected paths, tests, dependency directories,
+links and special files. Each open walks path components using directory file
+descriptors and O_NOFOLLOW; hardlinked files are refused. Read limits apply even
+to invalid text. Unsupported safe-open platforms fail closed. Code is parsed with
+Python AST, never imported or executed, and source literals are not printed.
+No AI provider is called and no analysis/transcript is persisted.
+
+The printed score is deterministic: command declarations +20, main guards +12,
+unique local importing modules +2 (cap 12), local dependencies +1 (cap 3),
+documentation references +1 (cap 3), README +6, and script manifest +5 per parsed
+literal declaration. Relative Python imports and a src layout are supported;
+entry-point declarations use literal assignments in [project.scripts]. Ranking
+reasons cite observed file/line locations; definitions and import relationships
+explain architectural relevance. Limits, parsing errors and truncation are shown;
+there is no claim of full semantic or non-Python dependency analysis. Dynamic
+imports, runtime wiring and business-specific importance remain outside this review.
+
+Exit-help questions are deterministic session controls. They explain /exit,
+/quit and Ctrl-D and ask y/N before leaving; no model or backend action runs.
+Negative, empty or interrupted confirmation keeps the session open. Explicit
+exit controls retain their immediate behavior.
+
+### Compact interactive reports
+
+`cli/presentation.py` shares terminal report panels and transient activity displays
+across filename search, semantic search, directory discovery/inspection and
+importance reviews. It reuses Rich, with a plain fallback, escapes user markup,
+and passes all fields through output redaction. Narrow terminals stack result
+rows instead of squeezing wide tables. Indeterminate operations show elapsed
+activity rather than invented percentages. Importance review callbacks report
+actual selected-file counts. Activity stops on success, errors and interruption.
+NO_COLOR/dumb terminals use static status messages; non-interactive progress is
+silent and the existing command output formats remain unchanged.
+
+Interactive reports retain only sanitized display data in a ContextVar. Session
+startup clears it; plan rendering does not overwrite the last result. `/details`
+or `/details NUMBER` displays stored evidence without model calls, file reads,
+execution or additional approval. `search --details` and `importance --details`
+expand evidence for standalone terminal use. No report/transcript file is written.
+Search filtering, ranking, provider policies and approval checks are unchanged.
+Presentation tests cover compact/narrow/plain rendering, redaction, memory-only
+details and progress cleanup; synthetic session tests exercise actual retrieval.
+
+### Context-aware intent routing and bounded command sequences
+
+See [CONVERSATIONAL_PLANNER.md](CONVERSATIONAL_PLANNER.md) for the architecture,
+capability discovery contract, bounds, privacy guarantees, validation and limits.
+`cli/capabilities.py` derives all 22 current parser pages and their arguments;
+18 actions are exposed through the existing assistant permission subset. Explicit
+metadata supplies examples, effects and prerequisites. Added native flags are
+discovered but remain unavailable to the assistant until explicitly allowed.
+Actions are reparsed and compared to the intended registered handler/arguments
+before approval. Unsupported explicit flags are refused instead of silently dropped.
+
+Known-state questions and cached follow-ups are answered by `cli/conversation.py`.
+Other messages use one local goal/subject interpretation request with compact capability summaries, then at most one
+full capability-based selection request per requested command (at most three).
+A turn therefore has at most four inference requests and three execution steps.
+Registry-derived spelling hints preserve known valid words and quoted literals and
+are non-authoritative aids; original paths, quoted
+arguments and search text remain authoritative. The interpreter identifies meaning, not command IDs;
+Python supplies factual answers, not arbitrary model-generated success claims.
+
+Step generation is enabled only for explicitly sequenced requests. Every step
+uses the same trusted dispatcher, fresh prerequisite/scope review, y/N approval,
+stale-target/policy check and after-verification. A plan contains at most three
+commands; no autonomous replanning occurs. Cached evidence postprocessing can
+explain a ranked file or filter observed Python files without extra reads. Global
+commands cannot silently serve a folder-limited request when their scope differs.
+
+`ai/providers.local_ai_only()` wraps assistant dispatch. Context-local policy and
+provider pins are restored on exit/error; summaries and their recorded model
+identity stay local during assistant operations. Existing standalone cloud opt-in
+behavior remains unchanged. The current processing loop performs AI calls serially;
+its heartbeat thread handles persistence, not inference. No configuration, schema,
+migration or saved report format changes are required.
+
+### Meaning, planning and execution boundaries
+
+The interpreter is `ai/intent.py` with packaged `ai/prompts/intent.md`; supported
+operations are selected by `ai/intent_planning.py` and `ai/command_planner.py` using
+`ai/prompts/planner.md`. The executor is `cli/execution.py`. No agent framework or
+second command dispatcher is involved. The generated `docs/COMMAND_HANDBOOK.md` is
+tested against the live parser-derived registry. See `CONVERSATIONAL_PLANNER.md`
+for the current contract and its limits.
+
+### Checks before committing or pushing
+
+Use the isolated `.venv` and the same Ruff version pinned in
+`.github/workflows/tests.yml`:
+
+```sh
+.venv/bin/python -m pip install ruff==0.17.6
+.venv/bin/ruff check searchify/
+.venv/bin/ruff format --check searchify/
+PYTHON_DOTENV_DISABLED=1 PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m unittest discover -s tests
+```
+
+To apply safe lint fixes and formatting, run `ruff check searchify/ --fix` and
+`ruff format searchify/`, then repeat the checks and tests. Ruff targets Python 3.10
+to preserve compatibility with the CI matrix. CI lint covers `searchify/`; the
+offline unittest suite covers `tests/`. Catch-all exceptions at the interactive,
+provider and evaluation boundaries have narrow, explained lint annotations to
+preserve error redaction and fail-closed behavior.

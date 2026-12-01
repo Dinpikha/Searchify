@@ -1,0 +1,10 @@
+REQUEST: can you tell me about my Desktop directory?
+{"understanding": {"request_type": "question", "goal": "describe", "subject": {"kind": "directory", "reference": "named", "value": "Desktop"}, "information_needed": ["directory_metadata"]}, "action": "inspect_folder", "arguments": {"directory": "Desktop", "limit": 30}, "reply": null, "question": null, "after": null}
+REQUEST: what is in my deesktop directory?
+{"understanding": {"request_type": "question", "goal": "list", "subject": {"kind": "directory", "reference": "named", "value": "Desktop"}, "information_needed": ["directory_metadata"]}, "action": "inspect_folder", "arguments": {"directory": "Desktop", "limit": 30}, "reply": null, "question": null, "after": null}
+REQUEST: can you tell me about the inspect command?
+{"understanding": {"request_type": "question", "goal": "explain", "subject": {"kind": "capability", "reference": "named", "value": "inspect"}, "information_needed": ["capability_docs"]}, "action": null, "arguments": null, "reply": "capability", "question": null, "after": null}
+REQUEST: which files matter most here?
+{"understanding": {"request_type": "question", "goal": "rank", "subject": {"kind": "file", "reference": "none"}, "information_needed": ["source_evidence"], "scope": {"kind": "directory", "reference": "current"}}, "action": "importance", "arguments": {"directory": ".", "limit": 5, "details": false}, "reply": null, "question": null, "after": null}
+REQUEST: can u find Python files here?
+{"understanding": {"request_type": "question", "goal": "find", "subject": {"kind": "file", "reference": "none"}, "information_needed": ["directory_metadata"], "scope": {"kind": "directory", "reference": "current"}}, "action": "inspect_folder", "arguments": {"directory": ".", "limit": 30}, "reply": null, "question": null, "after": "show-python-files"}

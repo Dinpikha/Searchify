@@ -41,6 +41,9 @@ def run(args):
     db, reports = local_paths()
     snapshot = HealthService(db, reports).snapshot(offline=args.offline, auth=args.auth)
     line("SEARCHIFY DOCTOR")
+    from searchify.cli.ai_policy import render
+
+    render(snapshot)
     line("Python runtime: " + sys.executable)
     for dependency, available in snapshot["dependencies"].items():
         line(f"{dependency}: {'available' if available else 'missing or incompatible'}")
@@ -64,6 +67,10 @@ def run(args):
         line(
             "Use doctor --auth to inspect the cached keyring session without refreshing it (macOS may request Keychain access)."
         )
+    from searchify.cli.output import is_interactive
+
+    if is_interactive() and snapshot["errors"]:
+        line("Setup help: searchify getting-started --topic providers")
     auth_bad = args.auth and snapshot["authentication"].get("database") != "available"
     fatal_errors = [e for e in snapshot["errors"] if "not checked" not in e]
     return 1 if fatal_errors or auth_bad else 0

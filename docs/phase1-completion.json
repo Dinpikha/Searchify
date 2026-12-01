@@ -1,0 +1,128 @@
+{
+  "phase": "Phase 1 \u2014 Trust Foundation",
+  "status": "complete",
+  "date": "2026-11-26",
+  "requirements": {
+    "A": {
+      "feature": "Deterministic synthetic corpus",
+      "status": "passed",
+      "tests": [
+        "test_corpus.py"
+      ]
+    },
+    "B": {
+      "feature": "Canary leak audits",
+      "status": "passed",
+      "tests": [
+        "test_canary_privacy.py",
+        "phase1_live.py"
+      ]
+    },
+    "C": {
+      "feature": "No outbound AI without opt-in",
+      "status": "passed",
+      "tests": [
+        "test_ai_privacy.py"
+      ]
+    },
+    "D": {
+      "feature": "Typed per-role provider configuration",
+      "status": "passed",
+      "tests": [
+        "test_ai_policy.py",
+        "test_directory_ai.py"
+      ]
+    },
+    "E": {
+      "feature": "Persistent directory local-only overrides",
+      "status": "passed",
+      "tests": [
+        "test_directory_ai.py",
+        "test_ai_policy.py",
+        "test_ai_privacy.py"
+      ]
+    },
+    "F": {
+      "feature": "Doctor/status policy tables",
+      "status": "passed",
+      "tests": [
+        "test_ai_diagnostics.py",
+        "test_health.py",
+        "test_cli.py"
+      ]
+    },
+    "G": {
+      "feature": "Fixed retrieval evaluation",
+      "status": "passed",
+      "tests": [
+        "test_evaluation.py",
+        "phase1_live.py"
+      ]
+    }
+  },
+  "verification": {
+    "original_baseline": {
+      "artifact": "docs/phase1-step0-baseline.json",
+      "passed": 189,
+      "environment_related_failures": 2,
+      "preserved": true
+    },
+    "offline_suite": {
+      "command": "PYTHON_DOTENV_DISABLED=1 PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m unittest discover -s tests -v",
+      "passed": 222,
+      "failed": 0,
+      "log": "docs/phase1-offline-tests.log"
+    },
+    "live_canary_and_benchmark": "docs/phase1-live-results.json",
+    "real_local_model_pipeline": "docs/phase1-local-pipeline-results.json",
+    "postgresql_rpc_and_rls": {
+      "result": "passed; fixtures rolled back",
+      "log": "docs/phase1-sql-tests.log"
+    },
+    "dependency_check": "pip check passed; existing Python environment unchanged",
+    "packaging": "final wheel built; dataset, evaluator, provider modules and ANSI asset verified",
+    "diff_checks": "tracked and new source whitespace checks passed; existing migrations match HEAD"
+  },
+  "evaluation_baseline": "docs/phase1-evaluation-baseline.json",
+  "metrics": {
+    "precision_at_k": 0.38095238095238093,
+    "recall_at_k": 1.0,
+    "mrr": 1.0
+  },
+  "configuration_and_database": {
+    "directory_rules": "Existing SQLite rules JSON gains ai=inherit|local-only; old JSON defaults to inherit.",
+    "settings": [
+      "SEARCHIFY_CLOUD_AI_ENABLED",
+      "SEARCHIFY_SUMMARY_PROVIDER",
+      "SEARCHIFY_EMBEDDING_PROVIDER",
+      "SEARCHIFY_CLOUD_SUMMARY_MODEL",
+      "SEARCHIFY_OPENAI_API_KEY"
+    ],
+    "compatibility": "Existing Ollama model names/host preserved; cloud provenance uses openai:<model> in existing fields.",
+    "new_migrations": [],
+    "existing_migrations_unchanged": true,
+    "runtime_dependencies_added": [],
+    "sdk_fix": "Empty maybe_single() results may be None; file/summary reads handle absence explicitly."
+  },
+  "cleanup": {
+    "generated_users_and_rows": "verified removed",
+    "test_stack": "searchify-phase1-disposable stopped with --no-backup",
+    "production_access": "none",
+    "commits_or_pushes": "none"
+  },
+  "known_limitations": [
+    "Cloud adapter is contract-tested with synthetic transports only; no real cloud inference or production credentials were used.",
+    "Summary validation is conservative pattern detection, not comprehensive secret detection; transformed/paraphrased data and false positives remain risks.",
+    "Eight-file/seven-query benchmark uses curated synthetic descriptions to isolate retrieval quality, not generative summary quality or large-corpus generalization.",
+    "PDFs are generated as unsupported-file fixtures; PDF/Office/OCR extraction remains unimplemented.",
+    "Local-only governs AI transmission; Supabase derived-metadata synchronization has its separate existing sync rule.",
+    "Query planning and dev-time agents remain explicitly unimplemented."
+  ],
+  "proposed_phase2_next_steps": [
+    "Approve Phase 2 scope and retrieval-quality acceptance criteria before implementing the currently empty query-planning/reranking modules.",
+    "Expand fixed relevance labels and add a separately reported generative-summary evaluation without replacing deterministic privacy checks.",
+    "If approved, implement a local-default query planner behind the existing role/policy boundary, with mixed-directory privacy tests before cloud selection.",
+    "Compare against the saved Phase 1 baseline and rerun offline, canary, no-outbound, PostgreSQL/RLS and local-model gates.",
+    "Review rollout requirements separately; production migrations/deployment and commits remain separate approval decisions."
+  ]
+}

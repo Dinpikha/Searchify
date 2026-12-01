@@ -1,0 +1,50 @@
+{
+  "previous_commit": "d51c5492ddb595352f42cf95f2066c9fb404a7cb",
+  "scope": "Accumulated Phase 1 trust foundation, CLI UX, local conversational planner and shallow-read enforcement; source lint and formatting fixes.",
+  "ruff": {
+    "version": "0.17.6",
+    "lint_command": "ruff check searchify/ --output-format=github",
+    "lint": "PASS",
+    "format_command": "ruff format --check searchify/",
+    "format": "PASS",
+    "formatted_files": 91,
+    "notes": "CI version pinned; explicit Python 3.10 target. Narrow BLE001 annotations preserve redaction/fail-closed boundaries."
+  },
+  "offline_tests": {
+    "count": 352,
+    "result": "PASS",
+    "seconds": 4.364,
+    "log": "precommit-offline-tests.log"
+  },
+  "smoke": {
+    "isolated_temporary_workspace": true,
+    "commands": {
+      "help": 0,
+      "doctor --offline": 0,
+      "status --no-scan --offline": 0,
+      "sync --dry-run": 0
+    }
+  },
+  "wheel": {
+    "result": "PASS",
+    "command": "python -m build --wheel --no-isolation",
+    "planner_prompts_in_archive": true,
+    "evaluation_dataset_in_archive": true
+  },
+  "environment": {
+    "python": "3.15",
+    "dependencies_installed_only_in": ".venv",
+    "network_note": "Sandbox DNS prevented dependency installation initially; approved network installation into .venv succeeded."
+  },
+  "limits": [
+    "Linux CI matrix for Python 3.10/3.11/3.12 has not run locally.",
+    "Historical evidence artifacts retain their original source hashes and results; they are not current-source attestations.",
+    "Lint/format match CI scope: searchify/, not tests/."
+  ],
+  "excluded": [
+    "Tracked Finder .DS_Store modifications",
+    "Ignored environment files, local data, build outputs and virtual environment",
+    "Raw evidence log spacing is preserved via .gitattributes; generated handbook whitespace is normalized."
+  ],
+  "push_requested": false
+}

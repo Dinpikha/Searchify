@@ -48,6 +48,9 @@ class ProgressDisplay:
     # Track per-outcome counters locally; service reports remain the authoritative saved
     # results.
     def __init__(self, verbose=False):
+        from searchify.cli.output import is_interactive
+
+        self.interactive = is_interactive()
         self.verbose = verbose
         self.start_time = time.time()
         self.last_update = 0
@@ -62,6 +65,9 @@ class ProgressDisplay:
     # Classification seeds counters; subsequent file and batch events update visible progress.
     def __call__(self, value, event):
         now = time.time()
+        if self.interactive and not self.verbose:
+            self._compact_event(value, event)
+            return
         if event == "starting":
             print("Starting synchronization...")
         elif event == "scanned":
@@ -105,6 +111,22 @@ class ProgressDisplay:
 
         self.last_update = now
 
+    def _compact_event(self, value, event):
+        from searchify.cli.output import line
+
+        if event == "starting":
+            line("Checking your folders...")
+        elif event == "scanned":
+            self.total = value
+        elif event == "classified":
+            if self.total > value["total"]:
+                line("Working on your files. Progress updates will appear here.")
+        elif event == "batch_completed" and time.time() - self.last_update >= 5:
+            line(
+                f"Progress: {value['completed']} completed, {value['failed']} need attention, {value['skipped']} skipped."
+            )
+            self.last_update = time.time()
+
     # Include skipped/stale entries in progress because they also finish classification.
     def _print_progress(self, filename, status):
         elapsed = time.time() - self.start_time
@@ -115,7 +137,45 @@ class ProgressDisplay:
     def final_summary(self, result):
         from searchify.cli.reports import render_report
 
-        render_report(result["report"], result.get("report_path"), verbose=self.verbose)
+        if self.interactive and not self.verbose:
+            from searchify.cli.output import heading, line
+
+            report = result["report"]
+            counts = report["counts"]
+            problems = counts["failed"] or counts["stale"] or report.get("run_errors")
+            heading(
+                "PREVIEW COMPLETE"
+                if report.get("dry_run")
+                else "SYNC NEEDS ATTENTION"
+                if problems
+                else "SYNC COMPLETE"
+            )
+            if report.get("dry_run"):
+                line(
+                    "Local preview only; connections were not checked. No data was changed."
+                )
+                if type(report.get("remaining")) is int:
+                    line(
+                        f"Files needing processing or attention: {report['remaining']}"
+                    )
+                line(
+                    "Next: searchify sync  |  Setup help: searchify getting-started --topic providers"
+                )
+            else:
+                line(
+                    f"{counts['completed']} completed, {counts['skipped']} skipped, {counts['failed']} failed, {counts['stale']} need a refresh."
+                )
+                line(
+                    "Next: searchify report --verbose"
+                    if problems
+                    else "Next: searchify status"
+                )
+            if result.get("report_path"):
+                line("Report: " + str(result["report_path"]))
+        else:
+            render_report(
+                result["report"], result.get("report_path"), verbose=self.verbose
+            )
         if result.get("report_save_error"):
             print(
                 "Warning: the local JSON report could not be saved; check reports-directory permissions."

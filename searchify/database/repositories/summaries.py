@@ -57,7 +57,7 @@ class SummaryRepository:
             .maybe_single()
             .execute()
         )
-        return response.data
+        return response.data if response is not None else None
 
     def upsert_summary(
         self,
@@ -149,7 +149,7 @@ class SummaryRepository:
             .execute()
         )
 
-        return response.data
+        return response.data if response is not None else None
 
     def get_summary_embedding(self, summary_id):
         """
@@ -170,4 +170,4 @@ class SummaryRepository:
             .execute()
         )
 
-        return response.data
+        return response.data if response is not None else None
