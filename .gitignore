@@ -15,4 +15,4 @@ docs/implementation-plan.md
 docs/integration-readiness.md
 build/
 dist/
-*.egg-info/
+*.egg-info/.DS_Store
