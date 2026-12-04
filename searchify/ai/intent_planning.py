@@ -54,7 +54,38 @@ def answer_or_plan(meaning, context, handbook):
     Information needs are advisory, never permissions to read or mutate data.
     """
     kind, goal = meaning.subject.kind, meaning.goal
-    if meaning.limits and kind == "directory":
+    if meaning.request_type == "unsupported" or goal == "unsupported":
+        return Proposal(intent="unsupported")
+    if meaning.request_type == "clarification" or goal == "clarify":
+        return Proposal(intent="clarification", question=meaning.question)
+    if "sync_status" in meaning.information_needed and goal != "workflow":
+        if kind == "file":
+            return Proposal(
+                intent="clarification",
+                question="I can show saved progress for a whole folder, but cannot yet isolate one file or file type in this check. Would you like the folder totals?",
+            )
+        target = (
+            directory_target(meaning, context) if directory_subject(meaning) else None
+        )
+        if directory_subject(meaning) is not None and not target:
+            return Proposal(
+                intent="clarification",
+                question="Which folder’s progress should I check? Give its name or path; I won’t substitute workspace-wide totals.",
+            )
+        arguments = {"offline": True, "scan": False, "recorded": True}
+        if target:
+            arguments["directory"] = target
+        if kind not in ("directory", "workspace"):
+            return Proposal(
+                intent="clarification",
+                question="Which folder should I check? Say its name, its path, or “all my registered folders”.",
+            )
+        return Proposal(intent="command", action=action_from_data("status", arguments))
+    if (
+        meaning.limits
+        and kind == "directory"
+        and goal in ("describe", "list", "explain", "find", "summarize")
+    ):
         target = directory_target(meaning, context)
         if target:
             return Proposal(
@@ -67,10 +98,6 @@ def answer_or_plan(meaning, context, handbook):
                     },
                 ),
             )
-    if meaning.request_type == "unsupported" or goal == "unsupported":
-        return Proposal(intent="unsupported")
-    if meaning.request_type == "clarification" or goal == "clarify":
-        return Proposal(intent="clarification", question=meaning.question)
     if goal == "greet":
         return Proposal(intent="conversation", topic="greeting")
     if kind == "application":
@@ -135,7 +162,7 @@ def answer_or_plan(meaning, context, handbook):
             )
     if (
         kind == "directory"
-        and goal in ("describe", "list", "explain", "find")
+        and goal in ("describe", "list", "explain", "find", "summarize")
         and "source_evidence" in meaning.information_needed
     ):
         target = directory_target(meaning, context)
@@ -144,7 +171,13 @@ def answer_or_plan(meaning, context, handbook):
                 intent="command",
                 action=action_from_data("importance", {"directory": target}),
             )
-    if kind == "directory" and goal in ("describe", "list", "explain", "find"):
+    if kind == "directory" and goal in (
+        "describe",
+        "list",
+        "explain",
+        "find",
+        "summarize",
+    ):
         target = directory_target(meaning, context)
         if target:
             return Proposal(
@@ -197,14 +230,30 @@ def answer_or_plan(meaning, context, handbook):
 
 def allowed_actions(meaning, handbook):
     """Semantic compatibility is enforced again by trusted code, not just prompts."""
+    if (
+        meaning.response_mode == "guidance"
+        or "conversation_history" in meaning.information_needed
+        or "user_name" in meaning.information_needed
+    ):
+        return set()
     if meaning.request_type in ("unsupported", "clarification") or meaning.goal in (
         "greet",
         "clarify",
         "unsupported",
     ):
         return set()
+    if "sync_status" in meaning.information_needed and meaning.goal != "workflow":
+        return (
+            {"status"} if meaning.subject.kind in ("directory", "workspace") else set()
+        )
     if meaning.limits:
-        return {"inspect_folder"}
+        read_goal = meaning.goal in ("describe", "list", "find", "explain", "summarize")
+        return (
+            {"inspect_folder"}
+            if (meaning.subject.kind == "directory" and read_goal)
+            or (meaning.subject.kind == "file" and meaning.goal == "find")
+            else set()
+        )
     kind, goal = meaning.subject.kind, meaning.goal
     if kind in ("application", "capability", "previous_command", "previous_result"):
         return set()
@@ -220,7 +269,13 @@ def allowed_actions(meaning, handbook):
             if meaning.scope and goal in ("describe", "list", "explain")
             else set()
         )
-    if kind == "directory" and goal in ("describe", "list", "find", "explain"):
+    if kind == "directory" and goal in (
+        "describe",
+        "list",
+        "find",
+        "explain",
+        "summarize",
+    ):
         return (
             {"importance"}
             if "source_evidence" in meaning.information_needed

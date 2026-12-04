@@ -1,0 +1,118 @@
+{
+  "scope": "Profession-independent questions, historical folder-scoped sync progress and safe question/action distinction",
+  "baseline": {
+    "tests": 370,
+    "result": "PASS",
+    "evidence": "question-answer-baseline.log"
+  },
+  "offline": {
+    "tests": 392,
+    "new_tests": 22,
+    "seconds": 5.004,
+    "result": "PASS",
+    "evidence": "question-answer-tests.log",
+    "command": "PYTHON_DOTENV_DISABLED=1 PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m unittest discover -s tests"
+  },
+  "catalog_sync": {
+    "result": "PASS",
+    "evidence": "question-answer-catalog-tests.log"
+  },
+  "lint": {
+    "version": "0.17.6",
+    "source_files": 93,
+    "result": "PASS",
+    "format": "PASS"
+  },
+  "wheel": {
+    "result": "PASS",
+    "command": "python -m build --wheel --no-isolation"
+  },
+  "local_model_planning": {
+    "cases": 7,
+    "result": "PASS",
+    "evidence": "question-answer-planning-live.log",
+    "reproduction": "PYTHON_DOTENV_DISABLED=1 PYTHONDONTWRITEBYTECODE=1 .venv/bin/python tests/answer_planning_live.py",
+    "scope": "Synthetic context only; plans not executed.",
+    "resolved_issue": "An explicit sync task initially carried contradictory sync_status information. Task intent now retains change_state; question and action cases were rechecked."
+  },
+  "local_model_session": {
+    "checks": 8,
+    "result": "PASS",
+    "evidence": "question-answer-session-live.log",
+    "reproduction": "PYTHON_DOTENV_DISABLED=1 PYTHONDONTWRITEBYTECODE=1 .venv/bin/python tests/answer_session_live.py",
+    "scope": "Temporary synthetic Desktop, three indexed records, two completed and one failed; actual approved recorded-status dispatch plus cached follow-up. No source-directory scans or production Supabase data.",
+    "harness_note": "Normalize terminal whitespace for output assertions; initial wrapped-line string assertion was corrected."
+  },
+  "independent_review": {
+    "agent": "conversation_review",
+    "read_only": true,
+    "findings_addressed": [
+      "Folder scope cannot be omitted or explicitly replaced by the action.",
+      "Missing per-file history is unrecorded, not presumed pending.",
+      "Progress guard operates per explicit workflow clause.",
+      "Unsupported per-file/type counts are clarified, not broadened to folder totals."
+    ]
+  },
+  "constraints": {
+    "production_data": false,
+    "credentials_accessed": false,
+    "cloud_ai": false,
+    "source_contents_read_by_status": false,
+    "new_dependencies": false,
+    "migrations": false,
+    "staged": false,
+    "committed": false,
+    "pushed": false
+  },
+  "limitations": [
+    "Local journal records do not verify the current remote backend/account or database totals.",
+    "Separate generated-summary versus persisted-upload totals cannot be established offline.",
+    "No individual-file or file-type filtering in this recorded-status view.",
+    "Language scenarios are finite; unsupported operations and genuinely ambiguous scopes require clarification.",
+    "Professional document contents and domain judgments cannot be inferred from metadata."
+  ],
+  "files": [
+    "searchify/services/sync_status.py",
+    "searchify/ai/intent.py",
+    "searchify/ai/intent_planning.py",
+    "searchify/ai/request_limits.py",
+    "searchify/ai/prompts/intent.md",
+    "searchify/ai/prompts/planner.md",
+    "searchify/cli/app.py",
+    "searchify/cli/actions.py",
+    "searchify/cli/workspace.py",
+    "searchify/cli/session.py",
+    "searchify/cli/execution.py",
+    "searchify/cli/conversation.py",
+    "searchify/cli/capabilities.py",
+    "tests/test_recorded_status.py",
+    "tests/answer_planning_live.py",
+    "tests/answer_session_live.py",
+    "README.md",
+    "docs/DEVELOPER_GUIDE.md",
+    "docs/COMMAND_HANDBOOK.md",
+    "docs/USER_QUESTION_SCENARIOS.md"
+  ],
+  "sha256": {
+    "searchify/services/sync_status.py": "c7dbbb411b811d9c6cf332ef3a7c2b6a9f5f0b3f98ed247e18a1ee3409ee99f2",
+    "searchify/ai/intent.py": "6c1e70041870f27a10583c8ac57579ca275f01521144099de7c09889f196dcad",
+    "searchify/ai/intent_planning.py": "8559f7ee742973bb09fd3f78333a6905a6607bc9c2dd8c845a64b7d621698047",
+    "searchify/ai/request_limits.py": "58c5522b298854f5d5b8ccdecd10e157f171eb6be957b7223472f0dbb1cca244",
+    "searchify/ai/prompts/intent.md": "45a0b812a3b85e8c49504d4d28833d3515ae09610cc8994979d3f85fbb257979",
+    "searchify/ai/prompts/planner.md": "a976b9b3936d24471142a885f5a6c6640a859d8df1f7315a22e89a97c2ddd39a",
+    "searchify/cli/app.py": "98ed3784760d5324e2efa2b31160ab793bf4a98df5ddead2fca1fc5f600fd4c9",
+    "searchify/cli/actions.py": "5d437bcb38cc21950a19a352f1e07c41f429a4cce09b5c20504787acfcab5088",
+    "searchify/cli/workspace.py": "8c8eca6ae8d678d2b4e4a5dd130b9e68c81b10360470f06f3531103a8bcca798",
+    "searchify/cli/session.py": "e3c09361b00809c00138da850401620a51999f0b3583323697b7a4f6791f061c",
+    "searchify/cli/execution.py": "37a12f57fa538efee8660c6a0cc33138e9ff31d7abebdb984294aa56e3029b37",
+    "searchify/cli/conversation.py": "4454f1afa8315ff511ee430f2da185caffc18135f0dc23aad3a759ee8658bc68",
+    "searchify/cli/capabilities.py": "e7768868a4a68a8eebd790635dbb83246dc32ba15597f556c06fb2b7020c4ed9",
+    "tests/test_recorded_status.py": "a786440fb1aaea5cef6cb340c9f0d3812ca63e6665dd041b45d9783d5d95cf56",
+    "tests/answer_planning_live.py": "6413dd90bf23f7c4158e20a3e604add5b2c4e427d8c31a051ecf0d089c1c2a7b",
+    "tests/answer_session_live.py": "89f0de178db7cb82d5f32a9b01bd4d53e45cdde05264547861e9f1d6df8b838e",
+    "README.md": "e7a9f2ec23389fdccfe8e9fffb9049d94d1e3233dd352a1c2a09d659d009b251",
+    "docs/DEVELOPER_GUIDE.md": "3a4d29f5da0d5ab49c6641bed14ebaa7dc5d82ea66cbe892f99683304076d1cc",
+    "docs/COMMAND_HANDBOOK.md": "9b33c32ed555ff3db8e4101b4984e54739684c17dab0089fbea64bc1d27df80c",
+    "docs/USER_QUESTION_SCENARIOS.md": "5a5b16c60bd58251f275eae4f473e311a532036a7297a3f63d753e338a900c83"
+  }
+}

@@ -20,6 +20,53 @@ class Report:
     extra_details: tuple
     next_step: str | None
     references: tuple = ()
+    paragraph: str | None = None
+    coverage: tuple = ()
+
+
+_response_format = ContextVar("searchify_response_format", default="auto")
+
+
+@contextmanager
+def response_format(style):
+    token = _response_format.set(style)
+    try:
+        yield
+    finally:
+        _response_format.reset(token)
+
+
+def show_paragraph(item):
+    """Only facts computed by the report producer; never model prose."""
+    text = item.paragraph or " ".join(f"{key}: {value}." for key, value in item.summary)
+    if not item.paragraph:
+        if item.rows:
+            evidence = [
+                " · ".join(short(value, 90) for value in row) for row in item.rows[:5]
+            ]
+            text += " Results: " + "; ".join(evidence) + "."
+            if len(item.rows) > 5:
+                text += f" These are the first 5 of {len(item.rows)} displayed results; use /details for more."
+        text += " " + " ".join(item.notes[:3])
+    output.line(text.strip() or "This result has no descriptive information available.")
+
+
+def show_cached(item, style):
+    with response_format(style):
+        report(
+            item.title,
+            summary=item.summary,
+            columns=item.columns,
+            rows=item.rows,
+            details=item.details,
+            notes=item.notes,
+            extra_details=item.extra_details,
+            next_step=item.next_step,
+            references=item.references,
+            paragraph=item.paragraph,
+            coverage=item.coverage,
+            remember=False,
+        )
 
 
 _recent = ContextVar("searchify_recent_report", default=None)
@@ -68,6 +115,8 @@ def report(
     references=(),
     next_step=None,
     remember=True,
+    paragraph=None,
+    coverage=(),
 ):
     """Render already-computed facts. Rich text never interprets user markup."""
     from searchify.cli.conversation import FileReference
@@ -90,9 +139,31 @@ def report(
             )
             for ref in references[:50]
         ),
+        clean(paragraph) if paragraph else None,
+        tuple((clean(key), clean(value)) for key, value in coverage[:12]),
     )
     if remember and output.is_interactive():
         _recent.set(item)
+    style = _response_format.get()
+    if style == "conversation" and item.title in (
+        "SEARCH RESULTS",
+        "SEARCH · SETUP NEEDED",
+    ):
+        from searchify.cli.search_answers import show
+
+        show(item)
+        return
+    if style == "paragraph":
+        show_paragraph(item)
+        return
+    if style == "bullets":
+        for key, value in item.summary:
+            output.line(f"- {key}: {value}")
+        for row in item.rows:
+            output.line("- " + " · ".join(row))
+        for note in item.notes:
+            output.line("- " + note)
+        return
     console = output._console()
     if console is None:
         output.heading(item.title)

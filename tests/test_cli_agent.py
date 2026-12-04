@@ -86,6 +86,8 @@ class SessionTests(unittest.TestCase):
         from searchify.core.directory_discovery import DirectoryIndex
         guard = patch('searchify.cli.session.DirectoryContext', side_effect=lambda: DirectoryContext(DirectoryIndex(cwd=self.source, home=self.base, roots=[self.base])))
         guard.start(); self.addCleanup(guard.stop)
+        guard = patch('searchify.cli.chat_history._read_exit_choice', return_value='')
+        guard.start(); self.addCleanup(guard.stop)
         self.db = self.base/'index.db'
         config = replace(settings, LOCAL_DB_PATH=self.db, REPORTS_DIR=self.base/'reports',
                          REVIEWS_DIR=self.base/'reviews', PLANS_DIR=self.base/'plans',
@@ -108,6 +110,18 @@ class SessionTests(unittest.TestCase):
              patch('builtins.input', side_effect=approvals), redirect_stdout(io.StringIO()) as output:
             code = session.run(SimpleNamespace(), planner=planner)
         return code, output.getvalue()
+
+    def test_personal_question_never_becomes_recap_or_command(self):
+        planner = Mock()
+        with patch('searchify.cli.session.execute') as execute:
+            code, text = self.run_session(
+                ['hi', 'Whats my name?', 'no', '/exit'], planner=planner
+            )
+        self.assertEqual(code, 0)
+        self.assertIn('haven’t shared your name', text)
+        self.assertNotIn('THIS CHAT SO FAR', text)
+        planner.propose.assert_not_called()
+        execute.assert_not_called()
 
     def test_here_is_sent_to_planner_and_path_question_becomes_approved_overview(self):
         planner = Mock(); planner.propose.return_value = Proposal(question='Please specify the path.')
@@ -171,6 +185,47 @@ class SessionTests(unittest.TestCase):
                 self.assertIn('still in Searchify', text)
         planner.propose.assert_not_called()
         self.assertFalse(session.exit_help('How do I inspect an exit code?'))
+
+    def test_natural_file_search_uses_actual_index_and_concise_answer(self):
+        from searchify.ai.intent import Understanding, Subject
+
+        FileRegistry(self.db).register(self.source)
+        planned = proposal('search', query='synthetic')
+        planner = Mock()
+        planner.propose.return_value = replace(planned, understanding=Understanding(
+            request_type='question', goal='find', subject=Subject('file', 'none'),
+            information_needed=('indexed_metadata',), response_mode='action',
+        ))
+        self.run_session(['searchify index', '/exit'], ['yes'], planner)
+        with patch('searchify.core.scanner.extract_content', side_effect=AssertionError('Unexpected content read')):
+            code, text = self.run_session(
+                ['Where are my synthetic notes?', '/exit'],
+                ['yes'], planner,
+            )
+        self.assertEqual(code, 0)
+        self.assertIn('possible matches', text)
+        self.assertIn('synthetic.txt', text)
+        self.assertNotIn('SEARCH RESULTS', text)
+        self.assertNotIn('SOURCE_CANARY_SYNTHETIC_PRIVATE_CONTENT', text)
+
+    def test_semantic_search_conversation_uses_real_policy_filter_and_saved_description(self):
+        from searchify.cli import legacy, presentation
+
+        FileRegistry(self.db).register(self.source)
+        self.run_session(['searchify index', '/exit'], ['yes'], Mock())
+        rows = [
+            {'path': str(self.source / 'synthetic.txt'), 'summary': 'Synthetic biology lecture notes.', 'similarity': 0.8},
+            {'path': str(self.base / 'outside.txt'), 'summary': 'OUTSIDE_SYNTHETIC_MARKER', 'similarity': 0.9},
+        ]
+        with patch('searchify.services.search_service.SearchService') as service, \
+             patch('searchify.core.scanner.extract_content', side_effect=AssertionError('Unexpected source read')), \
+             redirect_stdout(io.StringIO()) as stream, presentation.response_format('conversation'):
+            service.return_value.search.return_value = rows
+            self.assertEqual(legacy.search(SimpleNamespace(query='biology notes', limit=10, semantic=True, details=False)), 0)
+        self.assertIn('Synthetic biology lecture notes.', stream.getvalue())
+        self.assertNotIn('OUTSIDE_SYNTHETIC_MARKER', stream.getvalue())
+        self.assertNotIn('SEARCH RESULTS', stream.getvalue())
+        self.assertNotIn('SOURCE_CANARY_SYNTHETIC_PRIVATE_CONTENT', stream.getvalue())
 
     def test_search_report_details_do_not_replan_reexecute_or_read_sources(self):
         FileRegistry(self.db).register(self.source)

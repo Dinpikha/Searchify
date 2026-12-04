@@ -1,0 +1,155 @@
+{
+  "scope": "Chat UUIDs, explicit save/continue/discard, linked summary-only history and bounded conversation context",
+  "baseline": {
+    "tests": 407,
+    "result": "PASS",
+    "evidence": "chat-memory-baseline.log"
+  },
+  "offline": {
+    "tests": 439,
+    "new_tests": 32,
+    "seconds": 5.039,
+    "result": "PASS",
+    "evidence": "chat-memory-tests.log",
+    "command": "PYTHON_DOTENV_DISABLED=1 PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m unittest discover -s tests"
+  },
+  "lint": {
+    "ruff": "0.17.6",
+    "source_files": 96,
+    "result": "PASS",
+    "format": "PASS"
+  },
+  "build": {
+    "result": "PASS",
+    "command": "python -m build --wheel --no-isolation",
+    "chat_modules_in_archive": true
+  },
+  "live_saved_context": {
+    "result": "PASS",
+    "checks": 7,
+    "evidence": "chat-memory-live.log",
+    "reproduction": "PYTHON_DOTENV_DISABLED=1 PYTHONDONTWRITEBYTECODE=1 .venv/bin/python tests/chat_history_live.py",
+    "scope": "Actual approved synthetic metadata inspection, explicit summary save, second local-Ollama chat recall, declined save with unchanged database bytes. No reexecution or source body disclosure."
+  },
+  "live_existing_followups": {
+    "result": "PASS",
+    "checks": 9,
+    "evidence": "chat-memory-guidance-regression.log",
+    "reproduction": "PYTHON_DOTENV_DISABLED=1 PYTHONDONTWRITEBYTECODE=1 .venv/bin/python tests/guidance_session_live.py",
+    "scope": "Previous three-turn guidance regression remains one initial execution/approval/plan; test explicitly declines chat summary save."
+  },
+  "configuration": {
+    "summary_chars_default": 6000,
+    "conversation_context_chars_default": 12000,
+    "environment": [
+      "SEARCHIFY_CHAT_SUMMARY_CHARS",
+      "SEARCHIFY_CHAT_CONTEXT_CHARS"
+    ],
+    "unit": "Serialized JSON characters, not tokens. Existing full-prompt/model limits remain separate."
+  },
+  "storage": {
+    "path": "<LOCAL_DB_PATH>.chats.sqlite",
+    "table": "chat_summaries",
+    "fields": [
+      "chat_id",
+      "parent_chat_id",
+      "created_at",
+      "updated_at",
+      "summary"
+    ],
+    "summary_version": 1,
+    "raw_transcript_rows": false,
+    "created_only_on_explicit_save": true,
+    "primary_database_or_existing_migrations_changed": false,
+    "new_file_permissions": "0600"
+  },
+  "coverage": [
+    "Read-only missing history creates no database",
+    "Explicit consent only",
+    "Continue retains ID",
+    "Summary save/resume/upsert/parent chain/fresh/list",
+    "Historical unresolved notes retained without live approvals",
+    "Rolling notes beyond six exchanges",
+    "Character/Unicode budgets and compaction",
+    "Credentials redacted",
+    "Source evidence/report bodies excluded",
+    "Scanner excludes chat database/sidecars",
+    "Atomic concurrent saves",
+    "Corrupt/cyclic/oversize histories bounded or rejected",
+    "Failure retains chat in memory",
+    "Declined save leaves previous bytes unchanged"
+  ],
+  "constraints": {
+    "production_data_used": false,
+    "cloud_chat_storage": false,
+    "new_dependencies": false,
+    "raw_transcript_persistence": false,
+    "automatic_task_replay": false,
+    "staged": false,
+    "committed": false,
+    "pushed": false
+  },
+  "limits": [
+    "Structured bounded summaries are not lossless; long notes/old detail may be omitted with disclosure.",
+    "No automatic anonymization of arbitrary personal information; opt-in notes may contain user-supplied context.",
+    "Simultaneous edits to the same saved ID are last-save-wins; independent chats should use separate IDs.",
+    "History is summary-only: live verified evidence, approvals and pending actions are not restored.",
+    "Linux CI interpreter matrix was not run locally."
+  ],
+  "files": [
+    "searchify/services/chat_history.py",
+    "searchify/cli/chat_history.py",
+    "searchify/cli/session.py",
+    "searchify/cli/conversation.py",
+    "searchify/cli/actions.py",
+    "searchify/cli/app.py",
+    "searchify/cli/guide.py",
+    "searchify/ai/command_planner.py",
+    "searchify/ai/intent.py",
+    "searchify/ai/intent_planning.py",
+    "searchify/ai/prompts/intent.md",
+    "searchify/ai/prompts/planner.md",
+    "searchify/config/settings.py",
+    "searchify/core/scanner.py",
+    "tests/test_chat_history.py",
+    "tests/chat_history_live.py",
+    "tests/test_cli_agent.py",
+    "tests/intent_live.py",
+    "tests/shallow_live.py",
+    "tests/response_live.py",
+    "tests/answer_session_live.py",
+    "tests/guidance_session_live.py",
+    "README.md",
+    "docs/CHAT_MEMORY.md",
+    "docs/DEVELOPER_GUIDE.md",
+    "docs/CONVERSATIONAL_PLANNER.md"
+  ],
+  "sha256": {
+    "searchify/services/chat_history.py": "6c6b8ed992c51257a0709b6099fab569df9c399fd9abcf9a6f12924cc011574d",
+    "searchify/cli/chat_history.py": "d02e01e25dcf3dae77cd3e81458534eca98327869efc98548a0589fc0f4e28c5",
+    "searchify/cli/session.py": "4c92145b26702813128dc0996949af4dfd61db4fa54d7f3106b58a23a7a82087",
+    "searchify/cli/conversation.py": "6d6959c18f65e5ba42608ba8f470cf28636502fa15ddc836f943d59fec5eaad8",
+    "searchify/cli/actions.py": "fc37f132cc7a30dacc2079f1d2925d715fa42341b3de3c1094acb939dd210c88",
+    "searchify/cli/app.py": "27d48a788c67dfde9b2137886cbed0ea7ad0755654d688f3eaab5a35405eb072",
+    "searchify/cli/guide.py": "b6c4895faf192bcdeeb3df4ff7d0eff6f30244035216508fc0eae50e67cd8fee",
+    "searchify/ai/command_planner.py": "e51faf7575af9cd148a6ae0ce8a2f9e36731c7f597cda7d428e0746e538318d5",
+    "searchify/ai/intent.py": "d9ffcb16afae8f058e906b2985e62ddfac15684523a8bc50fd6bcef5cab9a663",
+    "searchify/ai/intent_planning.py": "75e554b7bd1378322d79223ac7eadf70ef856cc416a5fec181a3076d30a406fd",
+    "searchify/ai/prompts/intent.md": "1d8adfaec890668f5518ceb677a5349219aeea6ff89196e5632885ab7b2be095",
+    "searchify/ai/prompts/planner.md": "27c64b8f47f9b68a0d29f792dd5b531a7d5823d207a9a4d9578674d0871fc7e2",
+    "searchify/config/settings.py": "49a90d09f42fa617aaa15f152f76837651c70f49297843fa884df71861c80cfe",
+    "searchify/core/scanner.py": "d10dd3769d2f7a73dd7d2fa4e120738a4109ccf48b4a90574e1bce3c0576b483",
+    "tests/test_chat_history.py": "995ec30ac0d2a74ab350c09c6feb9e302d5ed0c71890eb2a0a0e39e7013a3f85",
+    "tests/chat_history_live.py": "f3bdc6077f4920b202dcd1d88d717869c06cb4340a8026803e3ffa303b55c779",
+    "tests/test_cli_agent.py": "3c4efeb2dad49e3d653079f29e1d17e2986c8db15b833f279680c9a76202a4d6",
+    "tests/intent_live.py": "4533c3a770bc8d75b936eed8f87ee78762f78ea8318adf05614bbd073bd7a102",
+    "tests/shallow_live.py": "730570c0ee9ba0edcc56433000b925ee818840ecd032afc494f81210ce61fb0d",
+    "tests/response_live.py": "e0449d35277fb25de8be2e1878cb2a4b9046de0241cafad14a69ecf770ceadcd",
+    "tests/answer_session_live.py": "7c84be38344e7aad304aad7501d89bc30f3ae56d22d03a13f35a9c8097db750e",
+    "tests/guidance_session_live.py": "142c4780e12b852d025decfa1bd94bc24d50920ff3c9a884a779495dcfdefe34",
+    "README.md": "2a4780ad9aeb92475ed10c512fc55515a1bc3fa02f46ea0b83435f1ec193ea80",
+    "docs/CHAT_MEMORY.md": "0f0820424ff35c1beb195d8e04eb3553d647d73f893a2c2c47a0fd3632dcad3d",
+    "docs/DEVELOPER_GUIDE.md": "bbdfb5675d05539764dfeff85c52ab443c6f085c2becef0bf264ff8230648405",
+    "docs/CONVERSATIONAL_PLANNER.md": "510bc0ac4cb8b04f14ec991257c359d73f90aef4f58524821a2929920c63d68d"
+  }
+}

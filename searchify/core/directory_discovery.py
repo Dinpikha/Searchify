@@ -39,6 +39,28 @@ def permitted(path):
     ) and not any(parent.is_symlink() for parent in (path, *path.parents))
 
 
+def directory_identity(path):
+    value = path.stat(follow_symlinks=False)
+    return value.st_dev, value.st_ino
+
+
+def unique_directories(paths):
+    """Aliases share an inode; distinct case-sensitive folders remain choices."""
+    seen = set()
+    result = []
+    for path in paths:
+        try:
+            if not permitted(path) or not path.is_dir() or path.is_symlink():
+                continue
+            identity = directory_identity(path)
+            if identity not in seen:
+                result.append(path)
+                seen.add(identity)
+        except OSError:
+            continue
+    return tuple(result)
+
+
 def key(name):
     return "".join(char for char in name.casefold() if char.isalnum())
 
@@ -81,7 +103,7 @@ class DirectoryIndex:
         for path in dict.fromkeys(candidates):
             if key(path.name) == needle and permitted(path) and path.is_dir():
                 matches.append(path)
-        return Discovery(tuple(sorted(set(matches))), self.roots, 0, True, 0)
+        return Discovery(unique_directories(matches), self.roots, 0, True, 0)
 
     def nearby(self, limit=20):
         values = []
@@ -212,7 +234,7 @@ class DirectoryIndex:
                 pass
         exact = [path for path in existing if key(path.name) == needle]
         return Discovery(
-            tuple(exact or existing),
+            unique_directories(exact or existing),
             selected_roots,
             len(seen),
             limited,

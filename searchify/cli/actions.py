@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from searchify.ai.guidance import Guidance
     from searchify.ai.intent import Understanding
 import shlex
 
@@ -61,7 +62,12 @@ FIELDS = {
     },
     "remove_folder": {"directory": TEXT},
     "index": {},
-    "status": {"offline": Field(bool, True), "scan": FLAG},
+    "status": {
+        "offline": Field(bool, True),
+        "scan": FLAG,
+        "directory": Field(str),
+        "recorded": FLAG,
+    },
     "doctor": {"offline": Field(bool, True), "auth": FLAG},
     "sync": {
         "dry_run": FLAG,
@@ -171,6 +177,7 @@ class Proposal:
     steps: tuple[Action, ...] = ()
     after: str | None = None
     understanding: "Understanding | None" = None
+    guidance: "Guidance | None" = None
 
 
 def action_from_data(name, arguments):
@@ -230,7 +237,10 @@ def action_from_data(name, arguments):
     if name == "search":
         positional.append(values["query"])
     if "directory" in values:
-        positional.append(values["directory"])
+        if name == "status":
+            argv.append("--directory=" + values["directory"])
+        else:
+            positional.append(values["directory"])
     for key, value in values.items():
         if key in ("query", "directory", "name"):
             continue
@@ -255,9 +265,22 @@ def action_from_data(name, arguments):
 
 
 TOPICS = {
-    "conversation": ("greeting", "help", "about", "capability"),
+    "conversation": (
+        "greeting",
+        "help",
+        "about",
+        "capability",
+        "guidance",
+        "personal-name",
+    ),
     "environment": ("cwd", "discussed-directory", "directories", "status", "privacy"),
-    "follow-up": ("explain", "location", "previous-command", "previous-result"),
+    "follow-up": (
+        "explain",
+        "location",
+        "previous-command",
+        "previous-result",
+        "conversation-history",
+    ),
 }
 AFTER = ("explain-first", "explain-first-python", "show-python-files")
 MAX_STEPS = 3

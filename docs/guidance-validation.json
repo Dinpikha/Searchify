@@ -1,0 +1,122 @@
+{
+  "scope": "Semantic explanatory follow-ups, verified result coverage and safe capability-fact guidance",
+  "baseline": {
+    "tests": 392,
+    "result": "PASS",
+    "evidence": "guidance-baseline.log"
+  },
+  "offline": {
+    "tests": 407,
+    "new_tests": 15,
+    "seconds": 5.057,
+    "result": "PASS",
+    "evidence": "guidance-tests.log",
+    "command": "PYTHON_DOTENV_DISABLED=1 PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m unittest discover -s tests"
+  },
+  "lint": {
+    "ruff": "0.17.6",
+    "source_files": 94,
+    "result": "PASS",
+    "format": "PASS"
+  },
+  "wheel": {
+    "result": "PASS",
+    "command": "python -m build --wheel --no-isolation"
+  },
+  "local_model_session": {
+    "result": "PASS",
+    "checks": 9,
+    "evidence": "guidance-session-live.log",
+    "reproduction": "PYTHON_DOTENV_DISABLED=1 PYTHONDONTWRITEBYTECODE=1 .venv/bin/python tests/guidance_session_live.py",
+    "requests": [
+      "Great! Can you tell me what is inside my Searchify folder? Give me a summary",
+      "how do i include the subfolders for the summarization ?",
+      "Okay, include the subfolders now"
+    ],
+    "observed": "One initial inspection plan/approval/execution, no follow-up source scan/path selection/execution, accurate unsupported recursive overview explanation.",
+    "data": "Temporary synthetic project and nested package; disposable SQLite; empty Supabase configuration. Real Desktop not accessed."
+  },
+  "initial_model_findings": {
+    "evidence": "guidance-initial-model-failures.log",
+    "notes": "Early free-form guidance invented include-subfolders/include flags and incorrect folder-list behavior. That design was removed. Current model output permits only verified fact/question IDs, revalidated before display."
+  },
+  "independent_review": {
+    "agent": "conversation_review",
+    "read_only": true,
+    "findings_fixed": [
+      "How/why directory guidance incorrectly routed to new inspection.",
+      "Previous result coverage omitted from model context.",
+      "Equivalent spelling aliases treated as distinct directory candidates.",
+      "Broad pronoun routing swallowed complex follow-ups.",
+      "Generated prose could fabricate instructions and success claims.",
+      "Completed guidance retained obsolete pending clarification."
+    ],
+    "final_review": "No serious execution/context/privacy hole found; relevance of selected facts remains model-dependent."
+  },
+  "compatibility": {
+    "literal_commands": "Preserved",
+    "approval_policy": "Preserved",
+    "bounded_steps": 3,
+    "four_step_action_test": "Now permits one intent-classification call, still rejects before command selection/execution.",
+    "legacy_injected_understandings": "Default auto mode preserved; actual generation schema requires response mode/depth."
+  },
+  "constraints": {
+    "new_dependencies": false,
+    "migrations": false,
+    "production_data": false,
+    "cloud_ai": false,
+    "runtime_agents_added": false,
+    "staged": false,
+    "committed": false,
+    "pushed": false
+  },
+  "limits": [
+    "Recursive folder paragraph overview is not implemented.",
+    "Valid fact relevance can still be imperfect; universal conversational accuracy is not established.",
+    "Explanation wording comes from maintained capability metadata, not unrestricted model prose.",
+    "Current Linux CI interpreter matrix was not run locally.",
+    "Historical validation records remain historical snapshots."
+  ],
+  "files": [
+    "searchify/ai/guidance.py",
+    "searchify/ai/intent.py",
+    "searchify/ai/intent_planning.py",
+    "searchify/ai/command_planner.py",
+    "searchify/ai/prompts/intent.md",
+    "searchify/cli/actions.py",
+    "searchify/cli/capabilities.py",
+    "searchify/cli/conversation.py",
+    "searchify/cli/discovery.py",
+    "searchify/cli/presentation.py",
+    "searchify/cli/session.py",
+    "searchify/core/directory_discovery.py",
+    "tests/test_guidance.py",
+    "tests/guidance_session_live.py",
+    "tests/test_conversation.py",
+    "docs/COMMAND_HANDBOOK.md",
+    "docs/GUIDANCE_FOLLOWUPS.md",
+    "README.md",
+    "docs/DEVELOPER_GUIDE.md"
+  ],
+  "sha256": {
+    "searchify/ai/guidance.py": "aae0f39dfc6c68a8bd0bb8b57aa949392a4437085eeced6708e25c874a70ebe3",
+    "searchify/ai/intent.py": "e731d8df69df9a32530bdb1189cc0ed771a3300b283ad2ba9aab86c5358f88dc",
+    "searchify/ai/intent_planning.py": "cb42654d9d65ea09575b92272851256ac39018298b9ce2f1ca37dd817bdde884",
+    "searchify/ai/command_planner.py": "56180eb846f3c1fecd301f25a36ae473f0467db581a09f96e848d8745e2f0d17",
+    "searchify/ai/prompts/intent.md": "01f24eb81a9ec05530c8b9190780b6666c2fb4cdb723b06637440686279d7230",
+    "searchify/cli/actions.py": "6ecd316af872502059d06c50ff310665102da2cc05f24be2d895c146e3a891ab",
+    "searchify/cli/capabilities.py": "efd9e0fada6f31b1c73564f9516d89554d246a7821eddffa307b5242e5439c1c",
+    "searchify/cli/conversation.py": "212ce744b6e1048823587fe30af803d6f17020f3824a81ade51972456142ebaf",
+    "searchify/cli/discovery.py": "ab572386bd74032d9d1cda9ba747b580e0a8fc5a08baee8f7b0e6e9c4f149314",
+    "searchify/cli/presentation.py": "4665ac2543aa1a0da59e71604e80100d3d5c6078b5ec4e09b05d78d107ef9116",
+    "searchify/cli/session.py": "6c86731bf646c29e40d274158079ed24c51ab176583a6a31adc01eb3fca6a777",
+    "searchify/core/directory_discovery.py": "814bf67a751ca8ee1a9afcf9e181917a9d5c55b491d7e0dec60c4bbaf78e0c01",
+    "tests/test_guidance.py": "8b05713a3bdb4a4e5895fdee8dd040015e78a5942919a26e5ef238850ca536a6",
+    "tests/guidance_session_live.py": "0535874cb1f088855df6bf774fb2503393af68b278d0bce5355e9e2906adf3d3",
+    "tests/test_conversation.py": "61597831fa7bda77621c0a1a0775784611062cdf1d922dbead79716e5a6c8bcb",
+    "docs/COMMAND_HANDBOOK.md": "56de0fac49cb887c83aaae19f1514cdcefd64143f0815a90783dfd9c48d3c571",
+    "docs/GUIDANCE_FOLLOWUPS.md": "14898cd9d7079ae37388f48e1bc26c50ba7a94e3a6ce97552139deb5e89e54e5",
+    "README.md": "b6e1533a78ebf604a16fd7ca69c59eae55c0195211cc32a80cc6418737f75c72",
+    "docs/DEVELOPER_GUIDE.md": "87af6eebf0d1ed633174001c0f951dc49cd10823877846ec4ddc6b70f4a6d463"
+  }
+}

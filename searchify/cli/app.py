@@ -137,10 +137,25 @@ def build_parser():
         help="Show a focused guide (default: setup)",
     )
 
-    command(
+    chat = command(
         "chat",
         "Open the local command assistant; every action needs approval.",
         "searchify.cli.session:run",
+    )
+    chat_modes = chat.add_mutually_exclusive_group()
+    chat_modes.add_argument(
+        "--resume",
+        metavar="CHAT_ID",
+        help="Continue from a saved summary; actions still need approval",
+    )
+    chat_modes.add_argument(
+        "--fresh", action="store_true", help="Start with no saved chat context"
+    )
+    chat_modes.add_argument(
+        "--list",
+        dest="list_chats",
+        action="store_true",
+        help="List saved chat IDs without starting the assistant",
     )
 
     importance = command(
@@ -205,6 +220,17 @@ def build_parser():
         dest="scan",
         action="store_false",
         help="Use indexed metadata without searching for new files",
+    )
+
+    status.add_argument(
+        "--directory",
+        help="Read recorded sync progress for this folder and indexed descendants; no source scan or online verification",
+    )
+
+    status.add_argument(
+        "--recorded",
+        action="store_true",
+        help="Read local processing history only; never scan source files or check online services",
     )
 
     # Doctor command

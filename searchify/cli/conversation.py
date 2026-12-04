@@ -121,6 +121,20 @@ def local_intent(request, memory):
         return Proposal(intent="follow-up", topic="previous-result")
     if re.search(r"\b(folder|directory)\b", text):
         return None  # Explicit filesystem subjects need semantic interpretation.
+    from searchify.ai.response_style import requested_format
+
+    if (
+        re.fullmatch(
+            r"(?:please )?(?:summari[sz]e|rephrase|put|give me|make|describe) (?:that|it|this|the results?|the previous results?)(?: .*)?",
+            text,
+        )
+        and not re.search(r"\bfile\b", text)
+        and (memory.selected_file is None or re.search(r"\bresults?\b", text))
+        and (
+            requested_format(request) != "auto" or re.search(r"\bsummari[sz]e\b", text)
+        )
+    ):
+        return Proposal(intent="follow-up", topic="previous-result")
     number = result_number(text)
     if (
         memory.pending
@@ -134,8 +148,18 @@ def local_intent(request, memory):
     # Explicit new requests such as finding files are not follow-up answers.
     if (
         re.search(r"\b(it|that|this|one|file|result)\b", text)
-        and re.search(r"\b(why|explain|where|located|location|does|about)\b", text)
+        and re.search(
+            r"\b(why|explain|describe|summarize|summarise|where|located|location|does|about)\b",
+            text,
+        )
         and not NEW_TASK.search(text)
+        and (
+            number is not None
+            or re.fullmatch(
+                r"(?:what does it do|where is it(?: located)?|(?:explain|describe|summari[sz]e) (?:it|that file|this file)(?: in a paragraph)?)",
+                text,
+            )
+        )
     ):
         return Proposal(
             intent="follow-up",
@@ -149,11 +173,14 @@ def local_intent(request, memory):
 
 class SessionMemory:
     def __init__(self):
+        self.personal_name = None
+        self.pending_name_recall = False
         self.history = deque(maxlen=6)
         self.pending = None
         self.last_plan = None
         self.last_command = None
         self.last_result = None
+        self.last_report = None
         self.files = ()
         self.selected_file = None
         self.previous_file = None
@@ -161,8 +188,17 @@ class SessionMemory:
         self.subject = None
         self.subject_action = None
         self.understanding = None
+        self.last_guidance = None
+        from searchify.services.chat_history import ChatPolicy, RollingSummary
+
+        self.digest = RollingSummary()
+        self.chat_policy = ChatPolicy()
+        self.chat_id = None
+        self.parent_chat_id = None
+        self.saved_chats = []
 
     def remember(self, request, response):
+        self.digest.remember(request, response)
         self.history.append(
             {
                 "user": output.literal(request)[:400],
@@ -171,9 +207,30 @@ class SessionMemory:
         )
 
     def context(self):
-        return {
+        from copy import deepcopy
+
+        from searchify.services.chat_history import bounded_context
+
+        value = {
+            "chat_id": self.chat_id,
+            "parent_chat_id": self.parent_chat_id,
+            "saved_chats": deepcopy(self.saved_chats),
+            "session_summary": self.digest.snapshot(
+                self, self.chat_policy.summary_chars
+            ),
             "history": list(self.history),
             "last_understanding": self.understanding,
+            "last_guidance": self.last_guidance,
+            "previous_result_coverage": (
+                {
+                    "capability": self.last_command.name if self.last_command else None,
+                    "title": self.last_report.title,
+                    "coverage": dict(self.last_report.coverage),
+                    "verified": True,
+                }
+                if self.last_report is not None
+                else None
+            ),
             "discussed_directory": self.directory,
             "selected_file": self.selected_file.path if self.selected_file else None,
             "previous_file": self.previous_file.path if self.previous_file else None,
@@ -191,6 +248,12 @@ class SessionMemory:
             if self.pending
             else "awaiting_request",
         }
+        try:
+            return bounded_context(value, self.chat_policy.context_chars)
+        except ValueError as error:
+            from searchify.cli.actions import PlanError
+
+            raise PlanError(str(error)) from None
 
     def planned(self, action):
         self.last_plan = action
@@ -198,6 +261,42 @@ class SessionMemory:
         self.subject_action = action.name
 
     def finished(self, action, code, verified, checks, report):
+        self.digest.finished(action, code, verified)
+        for check in checks[:3]:
+            self.digest._add(
+                self.digest.outcomes,
+                ("Verified then: " if verified else "Unverified: ")
+                + output.literal(check)[:240],
+            )
+        if (
+            report is not None
+            and action.name == "status"
+            and (action.get("recorded") or action.get("directory"))
+            and report.title == "RECORDED SYNC PROGRESS"
+            and report.paragraph
+        ):
+            self.digest._add(
+                self.digest.outcomes,
+                "Historical local progress (not a live database count): "
+                + output.literal(report.paragraph)[:240],
+            )
+        if report is not None and report.coverage:
+            labels = {
+                "depth": "Depth",
+                "content_access": "Read access",
+                "selection": "Included",
+                "observed_entries": "Entries observed",
+                "shown_entries": "Entries shown",
+                "partial": "Partial listing",
+            }
+            fields = [
+                labels[key] + ": " + output.literal(value)
+                for key, value in report.coverage
+                if key in labels
+            ]
+            self.digest._add(
+                self.digest.outcomes, "Observed coverage — " + "; ".join(fields)[:240]
+            )
         self.last_command = action
         self.last_result = {
             "action": action.name,
@@ -206,6 +305,7 @@ class SessionMemory:
             "checks": [output.literal(value)[:200] for value in checks[:3]],
         }
         self.pending = None
+        self.last_report = report if verified and code == 0 else None
         if code == 0 and report is not None:
             self.subject = "results"
             self.files = tuple(report.references[:50])
@@ -266,6 +366,59 @@ class SessionMemory:
         return selected
 
     def follow_up(self, proposal, request):
+        from searchify.ai.response_style import requested_format
+
+        if proposal.topic == "conversation-history":
+            from searchify.services.chat_history import render_summary
+
+            if self.saved_chats:
+                output.heading("SAVED CHAT SUMMARY")
+                output.line(render_summary(self.saved_chats[0]["summary"]))
+                output.line(
+                    "Historical notes only; current files and online records have not been checked."
+                )
+            elif self.digest.turn_count:
+                output.heading("THIS CHAT SO FAR")
+                output.line(
+                    render_summary(
+                        self.digest.snapshot(self, self.chat_policy.summary_chars)
+                    )
+                )
+                output.line(
+                    "No previous saved chat is loaded. This recap has not been saved."
+                )
+            else:
+                output.line(
+                    "There is no saved previous chat or earlier discussion to recap yet."
+                )
+            return
+        if (
+            proposal.topic in ("previous-result", "previous-command")
+            and self.last_result is None
+            and self.saved_chats
+        ):
+            from searchify.services.chat_history import render_summary
+
+            output.heading("SAVED CHAT SUMMARY")
+            output.line(render_summary(self.saved_chats[0]["summary"]))
+            output.line(
+                "Historical notes only; current files and online records have not been checked."
+            )
+            return
+        if (
+            proposal.topic == "previous-result"
+            and requested_format(request) == "paragraph"
+        ):
+            if self.last_report is not None:
+                ui.show_cached(self.last_report, requested_format(request))
+                output.line(
+                    "From the previous approved result; nothing was read again."
+                )
+            else:
+                output.line(
+                    "There is no successful report to summarize yet. Ask me to inspect a folder first."
+                )
+            return
         if proposal.topic == "previous-command":
             output.line(
                 "Last executed command: " + self.last_command.command
@@ -335,19 +488,38 @@ class SessionMemory:
         if proposal.topic == "location":
             output.line("Location: " + ref.path)
         else:
-            ui.report(
-                "FILE EVIDENCE",
-                summary=(("File", ref.path),),
-                columns=("Evidence",),
-                rows=[(value,) for value in ref.evidence[:6]],
-                notes=(
-                    "From the previous approved result; no new file reads or AI calls.",
-                    "Static importance evidence explains architectural relevance, not complete runtime behavior."
-                    if ref.kind == "importance"
-                    else "Only previously observed metadata or stored descriptions are available.",
-                ),
-                remember=False,
-            )
+            if (
+                ref.kind in ("semantic", "metadata")
+                and requested_format(request) == "auto"
+            ):
+                output.line(Path(ref.path).name + " — " + ref.path)
+                if ref.kind == "semantic" and ref.evidence:
+                    output.line(
+                        "Its saved description says: " + ui.short(ref.evidence[0], 700)
+                    )
+                    output.line(
+                        "This description may be out of date; I haven’t reopened the file."
+                    )
+                else:
+                    output.line(
+                        "I only have filename and size information for this result, so I can’t describe its contents yet."
+                    )
+                self.remember(request, "Discussed " + ref.path)
+                return
+            with ui.response_format(requested_format(request)):
+                ui.report(
+                    "FILE EVIDENCE",
+                    summary=(("File", ref.path),),
+                    columns=("Evidence",),
+                    rows=[(value,) for value in ref.evidence[:6]],
+                    notes=(
+                        "From the previous approved result; no new file reads or AI calls.",
+                        "Static importance evidence explains architectural relevance, not complete runtime behavior."
+                        if ref.kind == "importance"
+                        else "Only previously observed metadata or stored descriptions are available.",
+                    ),
+                    remember=False,
+                )
         self.remember(request, "Discussed " + ref.path)
 
     def after_steps(self, operation):
@@ -397,6 +569,11 @@ class SessionMemory:
 
 def respond(proposal, request, memory, cwd, state=None):
     """Answers are derived from trusted metadata, never model-supplied prose."""
+    if proposal.topic == "personal-name" and proposal.intent == "conversation":
+        from searchify.cli.personal_memory import answer
+
+        answer(request, memory)
+        return
     if proposal.intent == "follow-up":
         memory.follow_up(proposal, request)
         return
@@ -405,6 +582,30 @@ def respond(proposal, request, memory, cwd, state=None):
             "That operation is not available here. I can search, inspect, review and manage registrations; I cannot edit/delete originals, run shell scripts or use cloud AI. Type /help for supported tasks."
         )
         memory.remember(request, "Unsupported operation; nothing ran.")
+        return
+    if proposal.intent == "conversation" and proposal.topic == "guidance":
+        advice = proposal.guidance
+        if advice is None:
+            output.line("No validated explanation is available. Nothing was run.")
+            return
+        memory.pending = None
+        memory.digest.historical_pending = None
+        output.line(advice.answer)
+        if advice.question:
+            output.line(advice.question)
+            memory.pending = {
+                "request": request[:400],
+                "question": advice.question,
+                "kind": "guidance",
+                "topic": None,
+            }
+        memory.last_guidance = {
+            "capabilities": list(advice.capabilities),
+            "question": advice.question,
+        }
+        memory.remember(
+            request, advice.answer + (" " + advice.question if advice.question else "")
+        )
         return
     if proposal.intent == "conversation":
         if proposal.topic != "greeting" or memory.subject is None:
@@ -429,7 +630,7 @@ def respond(proposal, request, memory, cwd, state=None):
                 item["command"] + ": " + item["purpose"] + " " + item["limitations"]
             )
         else:
-            answer = "Try: inspect this folder; which files matter most?; find invoice files; register ~/Documents; preview a sync. Use searchify help for all real CLI commands. /details expands the last report; /exit leaves."
+            answer = "Try: what’s in this folder?; find lecture notes; which files matter most?; how many files finished syncing in Desktop?; explain sync; add a folder. I’ll show a plan before actions. /help lists supported tasks; /details expands results; /exit leaves."
     elif proposal.topic == "cwd":
         memory.directory = str(cwd)
         memory.subject = "directory"

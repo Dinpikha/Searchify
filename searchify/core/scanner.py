@@ -318,6 +318,17 @@ class Scanner:
                 settings.PLANS_DIR,
             )
         }
+        from searchify.services.chat_history import database_path
+
+        chat_db = database_path(registry.path)
+        self.exclude_paths.update(
+            {
+                chat_db,
+                Path(str(chat_db) + "-wal"),
+                Path(str(chat_db) + "-shm"),
+                Path(str(chat_db) + "-journal"),
+            }
+        )
         # Also exclude the registry database and its WAL/SHM files, and lock file
         self.exclude_paths.update(
             {

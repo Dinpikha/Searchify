@@ -163,7 +163,6 @@ class CommandPlanner:
             raise PlanError(
                 "The planning context is too large. Start a narrower request; nothing was run."
             )
-        expected_steps = requested_step_count(request, context)
         full_schema = proposal_schema(allow_steps=False)
         command_shapes = [
             shape
@@ -173,13 +172,43 @@ class CommandPlanner:
         meaning = IntentInterpreter(self._generate).interpret(
             request, context, vocabulary, language_hint(request, vocabulary)
         )
+        if "user_name" in meaning.information_needed:
+            return Proposal(
+                intent="conversation",
+                topic="personal-name",
+                understanding=replace(meaning, response_mode="answer"),
+            )
+        if "conversation_history" in meaning.information_needed:
+            return Proposal(
+                intent="follow-up",
+                topic="conversation-history",
+                understanding=replace(meaning, response_mode="answer"),
+            )
+        unsupported_recursive_overview = (
+            meaning.requested_depth == "recursive"
+            and meaning.subject.kind == "directory"
+            and meaning.goal in ("describe", "list", "explain", "summarize")
+            and "sync_status" not in meaning.information_needed
+        )
+        if meaning.response_mode == "guidance" or unsupported_recursive_overview:
+            from searchify.ai.guidance import compose
+
+            meaning = replace(meaning, response_mode="guidance")
+            advice = compose(self._generate, request, meaning, context, vocabulary)
+            return Proposal(
+                intent="conversation",
+                topic="guidance",
+                guidance=advice,
+                understanding=meaning,
+            )
+        expected_steps = requested_step_count(request, context)
         direct = answer_or_plan(meaning, context, vocabulary)
         preferred = None
         if (
             direct is not None
             and direct.action is not None
             and re.search(
-                r"\d|\b(top|first|limit|only|details|profile|semantic|save)\b|--",
+                r"\d|\b(top|first|limit|details|profile|semantic|save)\b|--",
                 request,
                 re.IGNORECASE,
             )

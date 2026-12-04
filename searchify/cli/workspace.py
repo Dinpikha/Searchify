@@ -79,6 +79,50 @@ def status(args):
     Returns:
         Exit code (0=OK, 1=database unavailable)
     """
+    if getattr(args, "directory", None) is not None or getattr(args, "recorded", False):
+        from searchify.cli import presentation as ui
+        from searchify.core.directory_discovery import permitted
+        from searchify.services.sync_status import paragraph, snapshot
+
+        directory = getattr(args, "directory", None)
+        if directory is not None and not permitted(
+            Path(directory).expanduser().absolute()
+        ):
+            line("That folder is protected. No processing records were read.")
+            return 1
+        db, _ = local_paths()
+        with ui.activity("Reading saved progress without scanning source files"):
+            facts = snapshot(db, directory)
+        rows = [
+            (key.replace("_", " ").capitalize(), str(value))
+            for key, value in (facts["statuses"] or {}).items()
+        ]
+        ui.report(
+            "RECORDED SYNC PROGRESS",
+            summary=(
+                ("Folder", facts["directory"] or "All folders added to Searchify"),
+                (
+                    "Indexed records",
+                    str(facts["indexed"])
+                    if facts["indexed"] is not None
+                    else "unknown",
+                ),
+            ),
+            columns=("Last recorded state", "Files"),
+            rows=rows,
+            paragraph=paragraph(facts),
+            notes=(paragraph(facts),)
+            if facts["database"] != "available"
+            or facts["statuses"] is None
+            or not facts["registered_roots"]
+            else (
+                "Local history only; the current online database count has not been verified.",
+                "Saved descriptions and search information are not original-file backups. No sync was started or source files opened.",
+            ),
+            next_step="Ask what sync does, or check searchify help status for read-only status options.",
+        )
+        return 1 if facts["database"] == "unavailable" else 0
+
     from searchify.services.health_service import HealthService
 
     db, reports = local_paths()

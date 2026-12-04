@@ -1,6 +1,6 @@
 """A local command assistant: propose -> inspect -> approve -> dispatch -> verify.
 
-No shell execution, unattended replanning or transcript persistence. Each of at most three steps needs approval.
+No shell execution, unattended replanning or raw-transcript persistence. Each of at most three steps needs approval.
 """
 
 import os
@@ -38,7 +38,8 @@ HELP = (
     "preview/run sync, read reports, and produce review/organization proposals.",
     "I cannot delete original files, run shell scripts, or change global credentials.",
     "Plans use local Ollama. Commands run only after you approve the displayed plan.",
-    "/help shows this guide. /exit or Ctrl-D leaves. Ctrl-C cancels the current input.",
+    "/help shows this guide. /exit offers continue/save/exit. Ctrl-D exits without saving.",
+    "Saved summaries: searchify chat --list; resume with searchify chat --resume CHAT_ID.",
 )
 
 
@@ -144,7 +145,7 @@ def _validated_plan(proposal):
     return proposal_from_data(data)
 
 
-def _validated(proposal):
+def _validated(proposal, context=None):
     checked = _validated_plan(proposal)
     if proposal.understanding is not None:
         from searchify.ai.intent import Understanding, understanding_from_data
@@ -152,16 +153,83 @@ def _validated(proposal):
         if not isinstance(proposal.understanding, Understanding):
             raise PlanError("The plan has an invalid user-understanding record.")
         meaning = understanding_from_data(proposal.understanding.data())
+        if meaning.response_mode == "guidance" and (checked.action or checked.steps):
+            raise PlanError(
+                "A guidance question cannot execute an action. Nothing was run."
+            )
         from searchify.ai.intent_planning import allowed_actions
         from searchify.cli.capabilities import planner_capabilities
 
         allowed = allowed_actions(meaning, planner_capabilities())
         actions = checked.steps or ((checked.action,) if checked.action else ())
+        if (
+            "sync_status" in meaning.information_needed
+            and meaning.goal != "workflow"
+            and any(
+                action.name != "status"
+                or not action.get("recorded")
+                or not action.get("offline")
+                or action.get("scan")
+                for action in actions
+            )
+        ):
+            raise PlanError(
+                "A progress question must use recorded local status without scanning or contacting services. Nothing was run."
+            )
+        if "sync_status" in meaning.information_needed and meaning.goal != "workflow":
+            from searchify.ai.intent_planning import directory_subject
+
+            requested_directory = directory_subject(meaning)
+            scoped = requested_directory is not None
+            if requested_directory and requested_directory.reference == "path":
+                expected_path = Path(requested_directory.value).expanduser().absolute()
+                if any(
+                    Path(action.get("directory") or ".").expanduser().absolute()
+                    != expected_path
+                    for action in actions
+                ):
+                    raise PlanError(
+                        "The progress plan changed the requested path. Nothing was run."
+                    )
+            if any(
+                scoped != (action.get("directory") is not None) for action in actions
+            ):
+                raise PlanError(
+                    "The progress plan changed the requested folder scope. Nothing was run."
+                )
+        if meaning.requested_depth == "recursive" and any(
+            action.name == "inspect_folder" for action in actions
+        ):
+            raise PlanError(
+                "The folder overview cannot include descendants recursively. Nothing was run; choose a particular subfolder or ask about content-summary processing."
+            )
         if any(action.name not in allowed for action in actions):
             raise PlanError(
                 "The proposed operation does not match the understood goal and subject. Nothing was run."
             )
         checked = replace(checked, understanding=meaning)
+    if proposal.guidance is not None:
+        from searchify.ai.guidance import Guidance, validate
+        from searchify.cli.capabilities import planner_capabilities
+
+        if (
+            checked.intent != "conversation"
+            or checked.topic != "guidance"
+            or not checked.understanding
+            or checked.understanding.response_mode != "guidance"
+            or not isinstance(proposal.guidance, Guidance)
+        ):
+            raise PlanError(
+                "Guidance cannot be combined with execution. Nothing was run."
+            )
+        checked = replace(
+            checked,
+            guidance=validate(
+                proposal.guidance.data(), planner_capabilities(), context
+            ),
+        )
+    elif checked.topic == "guidance":
+        raise PlanError("No validated explanation was returned. Nothing was run.")
     return checked
 
 
@@ -181,6 +249,20 @@ def _run_step(
 
 
 def run(args, planner=None):
+    import sqlite3
+
+    from searchify.cli.chat_history import finish, list_saved, resources, start
+
+    try:
+        chat_store, chat_policy = resources()
+        if getattr(args, "list_chats", False):
+            list_saved(chat_store)
+            return 0
+    except (ValueError, OSError, sqlite3.Error):
+        output.line(
+            "Chat storage or context settings are unavailable. Check the chat budgets and local database permissions."
+        )
+        return 2
     if not output.is_interactive():
         output.line(
             "The assistant needs an interactive terminal. Existing searchify commands still work in scripts."
@@ -203,13 +285,23 @@ def run(args, planner=None):
     _intro(state)
     locations = DirectoryContext()
     memory = SessionMemory()
+    try:
+        start(args, memory, chat_store, chat_policy)
+    except (ValueError, OSError, sqlite3.Error):
+        if getattr(args, "resume", None):
+            output.line(
+                "That saved chat could not be loaded. Use searchify chat --list, or start with --fresh."
+            )
+            return 2
+        output.line("Saved context could not be read. Starting a fresh chat.")
+        start(type("FreshChat", (), {"fresh": True})(), memory, chat_store, chat_policy)
     output.line("Current folder: " + str(locations.index.cwd))
     clarifications = []
     while True:
         try:
             request = _read_request().strip()
         except EOFError:
-            output.line("Goodbye. No further commands will run.")
+            output.line("Goodbye. No new chat summary was saved.")
             return 0
         except KeyboardInterrupt:
             output.line("Input cancelled. Type /exit to leave.")
@@ -217,8 +309,9 @@ def run(args, planner=None):
         if not request:
             continue
         if request.lower() in ("exit", "quit", "/exit", "/quit"):
-            output.line("Goodbye.")
-            return 0
+            if finish(memory, chat_store):
+                return 0
+            continue
         if request.lower() in ("help", "/help", "searchify help", "searchify --help"):
             for value in HELP:
                 output.line(value)
@@ -265,11 +358,16 @@ def run(args, planner=None):
                 except KeyboardInterrupt:
                     leave = False
                 if leave:
-                    output.line("Goodbye.")
-                    return 0
+                    if finish(memory, chat_store):
+                        return 0
+                    continue
                 output.line(
                     "You’re still in Searchify. What would you like to do next?"
                 )
+                continue
+            from searchify.cli.personal_memory import handle as personal_request
+
+            if not literal and personal_request(request, memory, chat_store):
                 continue
             decision = None if literal else local_intent(request, memory)
             if decision is not None:
@@ -314,7 +412,7 @@ def run(args, planner=None):
                 from searchify.ai.request_limits import enforce_limits
 
                 proposal = enforce_limits(proposal, request)
-            proposal = _validated(proposal)
+            proposal = _validated(proposal, context if not literal else None)
             if proposal.steps:
                 from searchify.ai.command_planner import requested_step_count
 
@@ -354,7 +452,10 @@ def run(args, planner=None):
                         "selected",
                     ):
                         location = locations.prepare_target(
-                            target, before.folders, shallow=bool(meaning.limits)
+                            target,
+                            before.folders,
+                            shallow=bool(meaning.limits)
+                            or "sync_status" in meaning.information_needed,
                         )
             elif not literal and (
                 proposal.action

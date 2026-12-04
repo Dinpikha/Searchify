@@ -1,0 +1,109 @@
+......File c51ab2b4-b683-4d9d-9187-44c934095c0f: summarization: ConnectionError: Provider connection failed or timed out; check the local runtime and network.
+File 9b05c5dd-5c44-42b0-a9f8-c9f1a4205823: summarization: ConnectionError: Provider connection failed or timed out; check the local runtime and network.
+.File abe2edb3-2d03-4c47-918c-54f233c097e2: summarization: OllamaError: Ollama did not return a complete summary.
+File b3dfa61d-1fe5-44fd-b064-4d405fde0cc8: summarization: OllamaError: Ollama did not return a complete summary.
+...File 4f5c3d32-8c79-4dea-8b68-18b03dab5481: embedding: OllamaError: Ollama HTTP error 429 after retries.
+File c22c19d7-a81f-4555-a85a-2c4e21c7911e: embedding: OllamaError: Ollama HTTP error 429 after retries.
+File 6dbf23a5-a9b5-4831-96de-4ba680791675: embedding: OllamaError: Ollama HTTP error 429 after retries.
+File 8ce60241-6fd6-49df-bad5-dfd66ae9e059: embedding: OllamaError: Ollama HTTP error 429 after retries.
+File 48a4e184-18bc-42b9-ba8e-acdf40352eae: embedding: OllamaError: Ollama HTTP error 429 after retries.
+File 5fad5fe2-2f36-45aa-b6d5-3bf1dbdc4bd7: embedding: OllamaError: Ollama HTTP error 429 after retries.
+File 8c8499b3-f85c-49f9-b6fd-7cb5a7dfcad8: embedding: OllamaError: Ollama HTTP error 429 after retries.
+File 8a3faccd-58e8-448b-a973-e99fe769ccfa: embedding: OllamaError: Ollama HTTP error 429 after retries.
+File cb5deb8e-a0f0-4bb2-9c79-d581c382d5e5: embedding: OllamaError: Ollama HTTP error 429 after retries.
+File 349f831d-354b-4d9d-8eca-5da74149d66a: embedding: OllamaError: Ollama HTTP error 429 after retries.
+File 7f67417a-d027-4565-880d-7e7c9328e932: embedding: OllamaError: Ollama HTTP error 429 after retries.
+File 7a2bbe0b-4011-4c90-b01e-e5180898678d: embedding: OllamaError: Ollama HTTP error 429 after retries.
+File 892f0ddd-3cb7-4dcf-b9a1-f6eb2407025e: embedding: OllamaError: Ollama HTTP error 429 after retries.
+File fc817ff1-b244-489e-99ac-44d99ec4b69c: embedding: OllamaError: Ollama HTTP error 429 after retries.
+File 70df3e22-6e82-4398-a6f9-533ecccb9dbc: embedding: OllamaError: Ollama HTTP error 429 after retries.
+File 21731c52-dfb3-4027-a82d-e3fb7218a75b: embedding: OllamaError: Ollama HTTP error 429 after retries.
+File 8d4ae52a-73e1-4004-8b37-24d704a3a7d7: embedding: OllamaError: Ollama HTTP error 429 after retries.
+File 8faaff43-5d2f-408a-8075-face3785368f: embedding: OllamaError: Ollama HTTP error 429 after retries.
+File c92d7df0-b7f3-4eb3-bb77-49229d392357: embedding: OllamaError: Ollama HTTP error 429 after retries.
+File 4fb95cf0-1cd0-40bf-a4e6-39b077ae1d59: embedding: OllamaError: Ollama HTTP error 429 after retries.
+File 76ce79c6-2358-45ba-aa81-97059407263c: embedding: OllamaError: Ollama HTTP error 429 after retries.
+File 3fe1fccc-24b1-44ba-9a46-025bb5716eb4: summarization: ValueError: Summary reproduced original file contents.
+File b7617dee-fde4-41c6-9797-980d61b29ae5: summarization: ValueError: Summary reproduced original file contents.
+File 8374a275-aac2-4f7e-b634-a6163cd4363c: summarization: ValueError: Summary may contain sensitive source text.
+File d95d6f72-7119-451b-9c4d-dcca82cd9dc3: summarization: ValueError: Summary reproduced original file contents.
+File a27456e2-921d-4468-bf05-e4dd02de18a6: summarization: ValueError: Summary reproduced original file contents.
+File 688771c4-45f6-46a9-9473-38f4147d4e22: summarization: ValueError: Summary may contain sensitive source text.
+File c5b8f23c-8dd9-40e0-9629-337b17417fc5: summarization: ValueError: Summary reproduced original file contents.
+File 2519fb15-e3e6-49df-92f6-812131fa63eb: summarization: ValueError: Summary may contain sensitive source text.
+File a144e4ef-8b55-4d71-b712-0559211f924e: summarization: ValueError: Summary may contain sensitive source text.
+File 5cc1a892-4006-4605-837d-efef03cf9ab7: summarization: ValueError: Summary reproduced original file contents.
+File a34b6d85-c591-420b-a1df-1793dce9cd26: summarization: ValueError: Summary may contain sensitive source text.
+File c8e9cbbb-bac1-4ab1-b022-24fdb3e30cda: summarization: ValueError: Summary may contain sensitive source text.
+File 426c79c6-66c7-4777-b176-a04239365d76: summarization: ValueError: Summary may contain sensitive source text.
+File cf584a03-056c-4955-a143-dee6d783ab8d: summarization: ValueError: Summary may contain sensitive source text.
+File b43a8b01-d1c5-4c5a-b169-fc100427c5f0: summarization: ValueError: Summary may contain sensitive source text.
+File c37a4393-0126-41d9-aa28-f10e32be66f9: summarization: ValueError: Summary may contain sensitive source text.
+File ee9d2659-a8af-4766-a74e-e88b24c83d8a: summarization: ValueError: Summary may contain sensitive source text.
+File 21889639-d365-421e-aead-dd29d2cf0c20: summarization: ValueError: Summary may contain sensitive source text.
+File f35a8b80-6358-46b5-9aa6-fb07fdd4c0a6: summarization: ValueError: Summary may contain sensitive source text.
+File 76c1b6d5-9f66-4db6-be98-11b0b101565c: summarization: ValueError: Summary may contain sensitive source text.
+File f8993298-e6eb-494a-b48c-2b92ce2c2099: summarization: ValueError: Summary may contain sensitive source text.
+File 8698d523-7980-4b66-8233-77c9476d391e: persistence: RuntimeError: Provider error details redacted to protect file contents and credentials.
+.....................................................................................................Command could not complete. Check local paths, permissions and configuration.
+Try: searchify doctor --offline
+....................Registered directory 1. No indexing or synchronization was started.
+Directory-specific rules saved. No files were moved, deleted or synchronized.
+Registered directory 1. No indexing or synchronization was started.
+Directory-specific rules saved. No files were moved, deleted or synchronized.
+....File a68edd21-25a8-4c28-9de1-2a78ebf8f624: summarization: RuntimeError: Provider error details redacted to protect file contents and credentials.
+......................SEARCHIFY DOCTOR
+Python runtime: /Users/dipika/Desktop/Searchify/.venv/bin/python
+dotenv: available
+keyring: available
+supabase: available
+rich: available
+Local database: available
+ollama: not checked (offline)
+supabase: not checked (offline)
+Authentication: not checked (doctor --auth inspects the secure keyring)
+Embedding schema compatibility: configured 768; required 768
+Issue: Supabase configuration not checked (offline mode)
+Use doctor --auth to inspect the cached keyring session without refreshing it (macOS may request Keychain access).
+...SEARCHIFY DOCTOR
+Python runtime: /Users/dipika/Desktop/Searchify/.venv/bin/python
+dotenv: available
+keyring: available
+supabase: available
+rich: available
+Local database: available
+ollama: available
+supabase: not configured
+Authentication: not checked (doctor --auth inspects the secure keyring)
+Embedding schema compatibility: configured 768; required 768
+Issue: Supabase configuration incomplete or invalid
+Issue: supabase unavailable or not configured
+Use doctor --auth to inspect the cached keyring session without refreshing it (macOS may request Keychain access).
+...................File 46aa9d31-e04d-445d-97ea-c95a6cae4f30: embedding: ConnectionError: Provider connection failed or timed out; check the local runtime and network.
+..File db448ab9-1d51-464f-8e3f-389f78eb2112: persistence: ConnectionError: Provider connection failed or timed out; check the local runtime and network.
+....File 93e9cb23-d12f-4aac-a27b-9df9dd470b68: embedding: OllamaError: Ollama HTTP error 404.
+....File 49acf7a1-b75a-4cf8-ba75-763c38527729: summarization: ValueError: Summary may contain sensitive source text.
+.......I found similar folder names. Please confirm which folder you mean.
+  1. /synthetic/Desktop
+I found similar folder names. Please confirm which folder you mean.
+  1. /synthetic/Desktop
+................File 8a74361a-cded-4ce7-8a6f-23f03e0434d6: embedding: OllamaError: Ollama HTTP error 429 after retries.
+...File 08e38c19-0755-44ec-8263-99d1e4c21eac: persistence: SyntheticPostgrestError: 42501: Database permission denied; check authentication and RLS.
+........................................File 5870caf7-b813-4a63-9573-90df41d29e17: embedding: ConnectionError: Provider connection failed or timed out; check the local runtime and network.
+Could not save failure status: persistence: ConnectionError: Provider connection failed or timed out; check the local runtime and network.
+.......File 29b0b99a-ac0b-43fd-8cbf-4f4109ad4d56: embedding: OllamaError: Ollama HTTP error 404.
+......File 91d68d11-c139-4bd5-a3c0-c50325c17a8e: persistence: ConnectionError: Provider connection failed or timed out; check the local runtime and network.
+.File 510277f5-131f-4e2c-a4fc-f15c5dc8a25b: embedding: ConnectionError: Provider connection failed or timed out; check the local runtime and network.
+..File d1b0f22a-fdfb-449c-a18a-456a5e646d49: embedding: ConnectionError: Provider connection failed or timed out; check the local runtime and network.
+.......................................................Found folder: /private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpdfbw0at7/Desktop
+..File f: persistence: RuntimeError: Provider error details redacted to protect file contents and credentials.
+...File f: embedding: RuntimeError: Provider error details redacted to protect file contents and credentials.
+.......File f: summarization: ValueError: Summary reproduced original file contents.
+.....File f: persistence: RuntimeError: Provider error details redacted to protect file contents and credentials.
+..File f: embedding: RuntimeError: Provider error details redacted to protect file contents and credentials.
+.............................File a8741eb7-dec3-43bf-bc16-0232c4c2264f: embedding: ConnectionError: Provider connection failed or timed out; check the local runtime and network.
+..................
+----------------------------------------------------------------------
+Ran 392 tests in 4.507s
+
+OK

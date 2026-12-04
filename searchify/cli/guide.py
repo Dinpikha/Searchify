@@ -64,7 +64,7 @@ EXAMPLES = {
     ): "searchify locate Searchify\nsearchify locate projects --root ~/Documents --depth 3",
     (
         "chat",
-    ): "searchify\nsearchify chat\n\nAsk a question or describe a task. Review each plan, then approve or cancel.\nUse /details for previous results; explicit sequences allow up to three approved commands.",
+    ): "searchify\nsearchify chat\nsearchify chat --list\nsearchify chat --resume CHAT_ID\nsearchify chat --fresh\n\nAsk a question or describe a task. Review each plan, then approve or cancel.\nUse /details for previous results; explicit sequences allow up to three approved commands.",
     ("status",): "searchify status\nsearchify status --no-scan --offline",
     (
         "doctor",

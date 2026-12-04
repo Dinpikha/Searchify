@@ -86,7 +86,7 @@ come from successful report producers with canonical paths and cached evidence.
 The discussed subject distinguishes application, command, directory and file.
 A numbered follow-up selects a file; subsequent “it” uses that selection. Multiple
 unselected results require a focused choice. Filtered Python results retain their
-own numbering. A new session clears previous report state. Nothing is persisted.
+own numbering. A new session clears live report/reference state. Chat summaries can be saved only by explicit choice; see [CHAT_MEMORY.md](CHAT_MEMORY.md). Raw transcripts are not persisted.
 
 ## Planning and execution
 

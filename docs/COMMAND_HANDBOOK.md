@@ -55,6 +55,10 @@ Assistant arguments:
 - `limit`: int; required=False; default=30; choices=[].
 - `directories_only`: bool; required=False; default=False; choices=[]. List immediate subfolders only; never open them or read file contents
 
+Verified explanation facts:
+- The folder overview supports one level only; a recursive overview is not currently available.
+- You can choose a particular subfolder for another approved overview of its immediate contents.
+
 Effects: {'reads': 'metadata/derived records', 'writes': 'none', 'deletes': 'none', 'modifies_original_files': False}
 
 Prerequisites: An existing permitted folder.
@@ -88,19 +92,21 @@ Standalone-only options:
 
 ## status
 
-`searchify status [-h] [--offline] [--scan] [--no-scan]`
+`searchify status [-h] [--offline] [--scan] [--no-scan] [--directory DIRECTORY] [--recorded]`
 
 Inspect workspace metadata; optional checks follow the displayed flags.
 
 Assistant arguments:
 - `offline`: bool; required=False; default=True; choices=[]. Skip provider connectivity probes
 - `scan`: bool; required=False; default=False; choices=[]. Scan registered filenames and metadata (default); never extract contents Use indexed metadata without searching for new files
+- `directory`: str; required=False; default=None; choices=[]. Read recorded sync progress for this folder and indexed descendants; no source scan or online verification
+- `recorded`: bool; required=False; default=False; choices=[]. Read local processing history only; never scan source files or check online services
 
 Effects: {'reads': 'workspace metadata; optional directory scan and service probes', 'writes': 'none', 'deletes': 'none', 'modifies_original_files': False}
 
 Prerequisites: See current workspace state.
 
-Limitations: Uses existing registration and privacy rules.
+Limitations: With directory: recorded local counts under that folder, including indexed descendants; no source scan, live database verification or separate generated/uploaded count. With recorded and no directory: all registered local history. Otherwise: existing workspace health behavior.
 
 Examples: Check indexing status.
 
@@ -138,11 +144,14 @@ Assistant arguments:
 - `retry_permanent`: bool; required=False; default=False; choices=[]. With --retry-failed, explicitly retry known nonretryable errors after fixing their configuration or cause
 - `batch_size`: int; required=False; default=5; choices=[]. Number of files to process per batch (default: 5)
 
+Verified explanation facts:
+- For AI descriptions of file contents, sync can process eligible files inside registered subfolders according to their rules. It covers all registered folders, uses local AI here and saves descriptions and search data to the database. That needs a separate plan and approval.
+
 Effects: {'reads': 'eligible source bytes', 'writes': 'derived local/remote records (except sync dry-run)', 'deletes': 'none', 'modifies_original_files': False}
 
 Prerequisites: Registered roots and configured Supabase; local Ollama for processing/semantic search.
 
-Limitations: ALL registered roots. Non-preview sync persists derived metadata remotely. Assistant forces AI local even if global cloud opt-in exists.
+Limitations: Processes eligible descendant files under include/exclude rules for ALL registered roots. Non-preview sync uses AI and persists derived metadata remotely; it is not a recursive folder paragraph. Assistant forces AI local even if global cloud opt-in exists.
 
 Examples: Preview a sync.
 
@@ -158,6 +167,9 @@ Assistant arguments:
 - `limit`: int; required=False; default=50; choices=[].
 - `retry_failed`: bool; required=False; default=False; choices=[]. Include eligible failed files unless their recorded error is nonretryable
 - `retry_permanent`: bool; required=False; default=False; choices=[]. With --retry-failed, retry known nonretryable errors after fixing their cause
+
+Verified explanation facts:
+- The pending-description command processes files already queued across the registered workspace. It cannot be restricted to a chosen folder.
 
 Effects: {'reads': 'eligible source bytes', 'writes': 'derived local/remote records (except sync dry-run)', 'deletes': 'none', 'modifies_original_files': False}
 
@@ -197,6 +209,9 @@ Show the folders registered with Searchify.
 
 Assistant arguments:
 - None.
+
+Verified explanation facts:
+- The folder list shows folders added to the workspace, not all subfolders on the computer.
 
 Effects: {'reads': 'metadata/derived records', 'writes': 'none', 'deletes': 'none', 'modifies_original_files': False}
 

@@ -22,6 +22,19 @@ def show_review(action, inspection, understanding=None):
             remember=False,
         )
         return
+    if action.name == "status" and (action.get("directory") or action.get("recorded")):
+        ui.report(
+            "PLAN",
+            summary=(
+                ("I’ll", "Read Searchify’s saved processing counts for this folder."),
+                ("Folder", action.get("directory") or "All folders added to Searchify"),
+                ("Access", "Local index only; no source files or online database."),
+                ("Changes", "None. No sync will be started."),
+                ("Command", action.command),
+            ),
+            remember=False,
+        )
+        return
     if action.name == "inspect_folder":
         folders_only = action.get("directories_only")
         purpose = (
@@ -39,6 +52,11 @@ def show_review(action, inspection, understanding=None):
                     "One level only. I won’t open subfolders or read file contents.",
                 ),
                 ("Changes", "None."),
+                *(
+                    (("Answer", "One short paragraph."),)
+                    if understanding and understanding.response_format == "paragraph"
+                    else ()
+                ),
                 ("Command", action.command),
             ),
             remember=False,
@@ -141,7 +159,11 @@ class CommandExecutor:
             )
             return False, None
         previous_report = ui.latest_report()
-        code = self.dispatch(action)
+        style = understanding.response_format if understanding else "auto"
+        if action.name == "search" and style == "auto" and understanding is not None:
+            style = "conversation"
+        with ui.response_format(style):
+            code = self.dispatch(action)
         try:
             after = self.capture()
             verified, checks = verify(action, before, after, code)
@@ -153,6 +175,8 @@ class CommandExecutor:
         report = ui.latest_report()
         produced = report if report is not previous_report else None
         memory.finished(action, code, verified, checks, produced)
+        if verified and style in ("paragraph", "conversation") and produced is not None:
+            return code == 0, produced
         output.heading("RESULT" if verified else "NEEDS ATTENTION")
         if action.name == "inspect_folder" and verified:
             output.line(

@@ -1,0 +1,14 @@
+REQUEST: give me a summary about my desktop folder in a paragraph
+{"pass": true, "action": "inspect_folder", "format": "paragraph", "folders_only": false, "meaning": {"request_type": "question", "goal": "summarize", "subject": {"kind": "directory", "reference": "named", "value": "Desktop"}, "information_needed": ["directory_metadata"], "response_format": "paragraph"}}
+REQUEST: summarise my Desktop please
+{"pass": true, "action": "inspect_folder", "format": "paragraph", "folders_only": false, "meaning": {"request_type": "question", "goal": "describe", "subject": {"kind": "directory", "reference": "named", "value": "Desktop"}, "information_needed": ["directory_metadata"], "response_format": "paragraph", "limits": ["immediate_only", "no_content"]}}
+REQUEST: what is on my Desktop?
+{"pass": true, "action": "inspect_folder", "format": "auto", "folders_only": false, "meaning": {"request_type": "question", "goal": "list", "subject": {"kind": "directory", "reference": "named", "value": "Desktop"}, "information_needed": ["directory_metadata"], "limits": ["immediate_only", "no_content"]}}
+REQUEST: describe my Desktop in bullet points
+{"pass": true, "action": "inspect_folder", "format": "bullets", "folders_only": false, "meaning": {"request_type": "question", "goal": "describe", "subject": {"kind": "directory", "reference": "named", "value": "Desktop"}, "information_needed": ["directory_metadata"], "response_format": "bullets", "limits": ["immediate_only", "no_content"]}}
+REQUEST: inspect just the outer directories of Desktop, do not peek inside
+{"pass": true, "action": "inspect_folder", "format": "auto", "folders_only": true, "meaning": {"request_type": "task", "goal": "list", "subject": {"kind": "directory", "reference": "named", "value": "Desktop"}, "information_needed": ["directory_metadata"], "limits": ["immediate_only", "no_content", "directories_only"]}}
+REQUEST: describe the Desktop as a table
+{"pass": true, "action": "inspect_folder", "format": "table", "folders_only": false, "meaning": {"request_type": "question", "goal": "describe", "subject": {"kind": "directory", "reference": "named", "value": "Desktop"}, "information_needed": ["directory_metadata"], "response_format": "table"}}
+REQUEST: tell me about the inspect command
+{"pass": true, "action": null, "format": "auto", "folders_only": null, "meaning": {"request_type": "question", "goal": "explain", "subject": {"kind": "capability", "reference": "named", "value": "inspect"}, "information_needed": ["capability_docs"]}}

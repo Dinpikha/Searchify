@@ -133,6 +133,10 @@ def search(args):
     if output.is_interactive():
         ui.report(
             "SEARCH RESULTS",
+            coverage=(
+                ("search_mode", "descriptions"),
+                ("registered_roots", str(len(directories))),
+            ),
             summary=(
                 ("Query", args.query),
                 (

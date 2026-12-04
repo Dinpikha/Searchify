@@ -171,6 +171,10 @@ class Settings:
     # Local SQLite database path
     LOCAL_DB_PATH: Path = field(default_factory=_default_local_db_path)
 
+    # Character budgets for summary-only conversational carryover; validated on use.
+    CHAT_CONTEXT_CHARS: str = os.getenv("SEARCHIFY_CHAT_CONTEXT_CHARS", "12000")
+    CHAT_SUMMARY_CHARS: str = os.getenv("SEARCHIFY_CHAT_SUMMARY_CHARS", "6000")
+
     def validate(self):
         """
         Validate required settings and consistency constraints.

@@ -192,9 +192,10 @@ class DecisionTests(unittest.TestCase):
         with self.assertRaises(PlanError):
             CommandPlanner(client).propose('register here then index it then search main', {})
         client.reset_mock()
+        client.post.return_value = response(meaning('workflow', 'workspace', information='change_state', request_type='task'))
         with self.assertRaises(PlanError):
             CommandPlanner(client).propose('register here then index then search then sync', {})
-        client.post.assert_not_called()
+        client.post.assert_called_once()  # Classification is allowed; no command selection or execution.
 
     def test_multiple_operations_are_selected_per_clause_with_bounded_local_calls(self):
         client = Mock(model_name='synthetic-local')

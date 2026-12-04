@@ -386,6 +386,7 @@ def search_files(query, limit=10, details=False):
         if output.is_interactive():
             ui.report(
                 "SEARCH · SETUP NEEDED",
+                coverage=(("search_mode", "setup"),),
                 summary=(("Index", "Not created yet"),),
                 notes=(
                     "No local index yet. Register a directory and run index or sync explicitly.",
@@ -435,6 +436,10 @@ def search_files(query, limit=10, details=False):
     if output.is_interactive():
         ui.report(
             "SEARCH RESULTS",
+            coverage=(
+                ("search_mode", "filenames"),
+                ("registered_roots", str(len(rules))),
+            ),
             summary=(
                 ("Query", query),
                 (

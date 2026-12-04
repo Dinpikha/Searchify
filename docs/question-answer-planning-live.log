@@ -1,0 +1,14 @@
+REQUEST: tell me about the sync, through my desktop, how many files are summarized amd uploaded on the database?
+{"pass": true, "action": "status", "arguments": {"offline": true, "scan": false, "directory": "Desktop", "recorded": true}, "understanding": {"request_type": "question", "goal": "describe", "subject": {"kind": "directory", "reference": "named", "value": "Desktop"}, "information_needed": ["sync_status"], "response_format": "paragraph"}}
+REQUEST: Has my Assignments folder finished syncing?
+{"pass": true, "action": "status", "arguments": {"offline": true, "scan": false, "directory": "Assignments", "recorded": true}, "understanding": {"request_type": "question", "goal": "describe", "subject": {"kind": "directory", "reference": "named", "value": "Assignments"}, "information_needed": ["sync_status"], "response_format": "paragraph"}}
+REQUEST: Show completed versus pending sync counts for Desktop
+{"pass": true, "action": "status", "arguments": {"offline": true, "scan": false, "directory": "Desktop", "recorded": true}, "understanding": {"request_type": "question", "goal": "describe", "subject": {"kind": "directory", "reference": "named", "value": "Desktop"}, "information_needed": ["sync_status"], "response_format": "paragraph"}}
+REQUEST: How many reports in my Reports folder have synced?
+{"pass": true, "action": "status", "arguments": {"offline": true, "scan": false, "directory": "Reports", "recorded": true}, "understanding": {"request_type": "question", "goal": "describe", "subject": {"kind": "directory", "reference": "named", "value": "Reports"}, "information_needed": ["sync_status"], "response_format": "paragraph"}}
+REQUEST: How many of my registered files are still waiting to sync?
+{"pass": true, "action": "status", "arguments": {"offline": true, "scan": false, "recorded": true}, "understanding": {"request_type": "question", "goal": "describe", "subject": {"kind": "workspace", "reference": "none"}, "information_needed": ["sync_status"], "response_format": "paragraph"}}
+REQUEST: What does the sync command do?
+{"pass": true, "action": null, "arguments": {}, "understanding": {"request_type": "question", "goal": "explain", "subject": {"kind": "capability", "reference": "named", "value": "sync"}, "information_needed": ["capability_docs"]}}
+REQUEST: Sync my registered files now
+{"pass": true, "action": "sync", "arguments": {"dry_run": false, "retry_failed": false, "retry_permanent": false, "batch_size": 5}, "understanding": {"request_type": "task", "goal": "sync", "subject": {"kind": "workspace", "reference": "none"}, "information_needed": ["change_state"]}}

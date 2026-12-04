@@ -251,7 +251,7 @@ source reads. Full runtime behavior is not inferred from import counts.
 
 The session retains six short exchanges, pending clarification, discussed paths,
 last plan/command/outcome and up to 50 reported references (20 sent to the model).
-No conversation transcript is saved. See [planner design and validation](docs/CONVERSATIONAL_PLANNER.md).
+Raw conversation transcripts are not saved. Summary-only history is opt-in; see [chat memory](docs/CHAT_MEMORY.md). See [planner design and validation](docs/CONVERSATIONAL_PLANNER.md).
 
 Run `searchify doctor`
 to check live provider readiness, or `searchify status` for detailed index health.
@@ -532,3 +532,32 @@ For a shallow folder-only view, ask “list only the immediate folders in Deskto
 don’t peek inside,” or run `searchify inspect ~/Desktop --directories-only`.
 The assistant shows the exact folder and access boundary before approval. See
 [shallow planning](docs/SHALLOW_PLANNING.md) for guarantees and limits.
+
+The assistant can present approved results as a paragraph, bullets or a table.
+For example, “give me a summary of Desktop in a paragraph” produces a factual
+metadata overview, while “summarize that in a paragraph” reformats the last
+successful report without another scan. A fresh request does not inherit an old
+folder-only selection. See the [conversation review](docs/CONVERSATION_REVIEW.md).
+
+Ask “how many files finished syncing in Desktop?” for **recorded local progress**.
+This checks saved records without starting a sync; it does not claim to verify
+current online database totals. The standalone equivalent is
+`searchify status --directory ~/Desktop --recorded --offline --no-scan`.
+See [question scenarios and evidence limits](docs/USER_QUESTION_SCENARIOS.md).
+
+Follow-ups such as “how do I include subfolders?” explain the previous result's
+coverage and actual options. They do not repeat inspection or ask for another
+execution approval. See [guidance follow-ups](docs/GUIDANCE_FOLLOWUPS.md) for the
+current capabilities and the full conversational regression test.
+
+Each chat now has an ID. On `/exit`, choose **c** to keep chatting, **s** to save
+a local summary and exit, or press **Enter** to exit without saving. Later chats
+can use linked saved summaries without loading the full conversation.
+
+```sh
+searchify chat --list
+searchify chat --resume CHAT_ID
+searchify chat --fresh
+```
+
+See [chat memory and context limits](docs/CHAT_MEMORY.md).

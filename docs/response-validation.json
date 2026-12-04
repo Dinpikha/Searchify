@@ -1,0 +1,110 @@
+{
+  "scope": "Conversation review and fixes: current-turn selection, metadata summaries, response format and cached aggregate follow-ups",
+  "baseline_commit": "b23f584",
+  "baseline": {
+    "tests": 352,
+    "status": "PASS",
+    "evidence": "response-baseline.log"
+  },
+  "offline": {
+    "tests": 370,
+    "status": "PASS",
+    "seconds": 4.736,
+    "evidence": "response-tests.log",
+    "new_tests": 18,
+    "command": "PYTHONDONTWRITEBYTECODE=1 PYTHON_DOTENV_DISABLED=1 .venv/bin/python -m unittest discover -s tests"
+  },
+  "lint": {
+    "version": "0.17.6",
+    "status": "PASS",
+    "scope": "searchify/",
+    "format_status": "PASS",
+    "files": 92
+  },
+  "build": {
+    "status": "PASS",
+    "command": "python -m build --wheel --no-isolation",
+    "response_style_module_in_wheel": true
+  },
+  "independent_review": {
+    "agent": "conversation_review",
+    "read_only": true,
+    "findings": "CONVERSATION_REVIEW.md",
+    "notes": "Reviewed actual implementation before and after changes; secondary review caught dropped result rows, selected-file precedence, subfolder synonyms and negated formats; tests added."
+  },
+  "local_model_planning": {
+    "status": "PASS",
+    "cases": 7,
+    "evidence": "response-planning-live.log",
+    "reproduction": "PYTHONDONTWRITEBYTECODE=1 PYTHON_DOTENV_DISABLED=1 .venv/bin/python tests/response_planning_live.py",
+    "scope": "Synthetic context with previous folders-only history; no file access or command execution."
+  },
+  "local_model_session": {
+    "status": "PASS",
+    "checks": 9,
+    "evidence": "response-session-live.log",
+    "reproduction": "PYTHONDONTWRITEBYTECODE=1 PYTHON_DOTENV_DISABLED=1 .venv/bin/python tests/response_live.py",
+    "scope": "Real dispatcher, local Ollama, disposable SQLite and synthetic Desktop; guard permits only requested directory enumeration plus app report checks.",
+    "workflow": [
+      "Approved folder-only listing",
+      "Approved fresh paragraph including files and folders",
+      "Cached paragraph summary without a third scan"
+    ]
+  },
+  "files": [
+    "searchify/ai/response_style.py",
+    "searchify/ai/intent.py",
+    "searchify/ai/intent_planning.py",
+    "searchify/ai/command_planner.py",
+    "searchify/ai/request_limits.py",
+    "searchify/ai/prompts/intent.md",
+    "searchify/ai/prompts/planner.md",
+    "searchify/cli/presentation.py",
+    "searchify/cli/discovery.py",
+    "searchify/cli/execution.py",
+    "searchify/cli/conversation.py",
+    "searchify/cli/location.py",
+    "tests/test_response_requests.py",
+    "tests/response_live.py",
+    "tests/response_planning_live.py",
+    "docs/CONVERSATION_REVIEW.md",
+    "README.md",
+    "docs/DEVELOPER_GUIDE.md"
+  ],
+  "sha256": {
+    "searchify/ai/response_style.py": "7800dab14f06b3a647ba3187592eb1fe51a04da439dc104d156507c552852fca",
+    "searchify/ai/intent.py": "eab6f5199ef565beedf11ef2f7a4ac24e192fdbf434ca892922fa4de25e8e31f",
+    "searchify/ai/intent_planning.py": "6424e158141876007e85eb400144e91e36a610d994f5d1305c12edf096d7ca1b",
+    "searchify/ai/command_planner.py": "e1e73d3fa7ca24a2625103337dfe96943422adaefb55fac9dc56f5df67dfeaac",
+    "searchify/ai/request_limits.py": "3c12bf0381844bf7b395a4f492af467e8d207ace4e21567ff1a7bba2d81f4864",
+    "searchify/ai/prompts/intent.md": "e45c853d785454821feb43aac69793664a7a7e95f269c7a8c79f09ecace476ed",
+    "searchify/ai/prompts/planner.md": "1341e7b8770c3249213f147a3a71e52401f5b0752a76e687d58c96d31a678b2e",
+    "searchify/cli/presentation.py": "52c16945c7110ba509ded05f20265c1044b6b7bab30ade5d493c68bff461c065",
+    "searchify/cli/discovery.py": "a0c130f0f8412771946313f89273a8b8bce291238c2ecf606f70cc55f5c48728",
+    "searchify/cli/execution.py": "7b7009d242d32f68e86e3e5047b7d2aa53acdd54eefc1b2075c5159cc5e5c3f1",
+    "searchify/cli/conversation.py": "054133d52c6b2abe10e774d52421b43e73dcf6043453dfb7af4b9157b6627182",
+    "searchify/cli/location.py": "6b022c985cb74ca65bf870f86a8951c4f5e579fbcdf5e52e355ce2d73f9c5091",
+    "tests/test_response_requests.py": "7b897b424b259283a11519e36636e391741c32d02195519aea20b5cb7e4ff467",
+    "tests/response_live.py": "95841b49206408277ed0c88d1d68c7de9e35ef80f97b03e70f5c4dd53810dbb7",
+    "tests/response_planning_live.py": "1ee728e2c02d1f3d337f3d24028b47e5f6414e4c3b8756d839de5733e817da11",
+    "docs/CONVERSATION_REVIEW.md": "928f5a842740ba185f16e22fc55e8850c48abd73f6c959a2ee1d2ad66511cb01",
+    "README.md": "af711e42e48ff004005ca45612467ef6d57d5029291d0c012f036002974cc90a",
+    "docs/DEVELOPER_GUIDE.md": "650055a9e6cafcbdc9240d6df7c2ced8ce49a9542598f983c2eab7f7e8862c91"
+  },
+  "constraints": {
+    "cloud_ai_used": false,
+    "real_desktop_inspected": false,
+    "production_supabase_used": false,
+    "new_dependencies": false,
+    "staged": false,
+    "committed": false,
+    "pushed": false
+  },
+  "limits": [
+    "Model accuracy is not guaranteed for every phrasing.",
+    "Paragraph summaries use observed metadata, not unseen file contents or guessed folder purposes.",
+    "Explicit restriction/format language detection is conservative and finite.",
+    "Cached reports may become stale outside Searchify. Unsupported operations still require clarification or refusal.",
+    "Historical validation files are preserved as historical snapshots."
+  ]
+}

@@ -24,6 +24,36 @@ STARTING_FILES = {
 }
 
 
+def folder_paragraph(path, rows, directories_only, limited, unreadable):
+    folders = sum(directory for _, directory, _ in rows)
+    files = len(rows) - folders
+    label = path.name or str(path)
+    if not rows:
+        text = f"I found no visible eligible {'folders' if directories_only else 'entries'} directly inside {label}."
+    else:
+        observed = f"{folders} folder{'s' if folders != 1 else ''}"
+        if not directories_only:
+            observed += f" and {files} file{'s' if files != 1 else ''}"
+        examples = ", ".join(
+            ui.short(name, 48) + ("/" if directory else "")
+            for name, directory, _ in rows[:4]
+        )
+        text = (
+            f"At the top level of {label}, I observed {observed}, including {examples}."
+        )
+    text += (
+        " This is a names-only folder view; files were excluded."
+        if directories_only
+        else " This overview uses names and file sizes, not file contents."
+    )
+    text += (
+        " No subfolders were opened; hidden/protected entries and links were skipped."
+    )
+    if limited or unreadable:
+        text += " Coverage is partial because the scan limit was reached or some entries could not be checked."
+    return text
+
+
 def inspect_folder(args):
     path = Path(args.directory).expanduser().absolute()
     if not permitted(path) or not path.is_dir():
@@ -34,6 +64,7 @@ def inspect_folder(args):
     directories_only = getattr(args, "directories_only", False)
     rows = []
     limited = False
+    unreadable = 0
     with ui.activity("Checking folder entries"), os.scandir(path) as entries:
         for count, entry in enumerate(entries):
             if count >= 2000:
@@ -52,6 +83,7 @@ def inspect_folder(args):
                 size = None if directory else entry.stat(follow_symlinks=False).st_size
                 rows.append((entry.name, directory, size))
             except OSError:
+                unreadable += 1
                 continue
     rows.sort(
         key=lambda row: (
@@ -74,7 +106,7 @@ def inspect_folder(args):
                     name + ("/" if directory else ""),
                     "Folder" if directory else f"{size} bytes",
                     "conventional starting point"
-                    if name.casefold() in STARTING_FILES
+                    if not directory and name.casefold() in STARTING_FILES
                     else "",
                 )
                 for name, directory, size in shown
@@ -106,6 +138,22 @@ def inspect_folder(args):
                 "Partial listing; increase --limit (scan cap 2000)."
                 if len(rows) > args.limit or limited
                 else "Immediate entries only · protected paths and links skipped.",
+            ),
+            coverage=(
+                ("operation", "inspect_folder"),
+                ("folder", str(path)),
+                ("depth", "immediate"),
+                ("content_access", "names and sizes only; no contents read"),
+                (
+                    "selection",
+                    "folders only" if directories_only else "files and folders",
+                ),
+                ("observed_entries", str(len(rows))),
+                ("shown_entries", str(len(shown))),
+                ("partial", "yes" if limited or unreadable else "no"),
+            ),
+            paragraph=folder_paragraph(
+                path, rows, directories_only, limited, unreadable
             ),
             next_step="Ask about another folder when you’re ready."
             if directories_only

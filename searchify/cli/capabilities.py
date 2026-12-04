@@ -63,7 +63,7 @@ LIMITATIONS = {
     "locate_folder": "Bounded name-only directory discovery, not a whole-computer scan; excludes protected/hidden paths and links.",
     "search": "ALL eligible registered roots; filename substring tokens by default, synced summaries with semantic=true. No folder/date/extension filter flags; do not invent them.",
     "index": "ALL registered roots. Hashes source files locally; no AI/upload.",
-    "sync": "ALL registered roots. Non-preview sync persists derived metadata remotely. Assistant forces AI local even if global cloud opt-in exists.",
+    "sync": "Processes eligible descendant files under include/exclude rules for ALL registered roots. Non-preview sync uses AI and persists derived metadata remotely; it is not a recursive folder paragraph. Assistant forces AI local even if global cloud opt-in exists.",
     "summarize": "ALL registered roots; derived records go to configured Supabase. Assistant forces AI local.",
     "remove_folder": "Deletes local registration/cache only; NEVER original files or remote records.",
     "configure_folder": "Assistant exposes AI/sync only; other valid CLI rule flags require standalone use.",
@@ -71,6 +71,24 @@ LIMITATIONS = {
     "organize": "Proposals only; no moves/renames/deletes. save explicitly writes a local plan.",
     "doctor": "offline skips probes; auth inspects keyring and cannot be combined with offline.",
     "getting_started": "Assistant uses read-only guides, never nested interactive onboarding.",
+    "status": "With directory: recorded local counts under that folder, including indexed descendants; no source scan, live database verification or separate generated/uploaded count. With recorded and no directory: all registered local history. Otherwise: existing workspace health behavior.",
+}
+
+
+GUIDANCE_FACTS = {
+    "inspect_folder": {
+        "overview": "The folder overview supports one level only; a recursive overview is not currently available.",
+        "subfolder": "You can choose a particular subfolder for another approved overview of its immediate contents.",
+    },
+    "sync": {
+        "content_summaries": "For AI descriptions of file contents, sync can process eligible files inside registered subfolders according to their rules. It covers all registered folders, uses local AI here and saves descriptions and search data to the database. That needs a separate plan and approval.",
+    },
+    "summarize": {
+        "scope": "The pending-description command processes files already queued across the registered workspace. It cannot be restricted to a chosen folder.",
+    },
+    "list_folders": {
+        "scope": "The folder list shows folders added to the workspace, not all subfolders on the computer.",
+    },
 }
 
 
@@ -248,6 +266,7 @@ def planner_capabilities():
                     and item["name"] not in ("help", "yes")
                 ],
                 "purpose": DESCRIPTIONS[name],
+                "guidance_facts": GUIDANCE_FACTS.get(name, {}),
                 "user_goals": USER_GOALS[name],
                 "arguments": arguments,
                 "effects": effects(name),
@@ -325,6 +344,9 @@ def render_handbook():
             )
         if not item["arguments"]:
             lines.append("- None.")
+        if item.get("guidance_facts"):
+            lines.extend(["", "Verified explanation facts:"])
+            lines.extend("- " + text for text in item["guidance_facts"].values())
         lines.extend(
             [
                 "",

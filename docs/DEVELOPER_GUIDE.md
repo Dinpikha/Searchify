@@ -810,7 +810,7 @@ local user names. Up to 20 folder paths, counts, the last
 executed command, six short exchanges, pending clarification and three unresolved
 clarification exchanges stay in memory. Successful reports add up to 50 typed file
 references (20 included in model context); no source/evidence bodies are included
-in model context and no transcript/history file is written by Searchify.
+in model context. Raw transcripts are not persisted; summary-only history can be saved by explicit choice in the local chat database. See `CHAT_MEMORY.md`.
 
 `cli/session.py` displays the exact validated command and asks `Run this command?
 [y/N]`. Only y/yes approves; cancellation, EOF, model-supplied approval and existing
@@ -975,3 +975,75 @@ to preserve compatibility with the CI matrix. CI lint covers `searchify/`; the
 offline unittest suite covers `tests/`. Catch-all exceptions at the interactive,
 provider and evaluation boundaries have narrow, explained lint annotations to
 preserve error redaction and fail-closed behavior.
+
+### Response preferences and cached summaries
+
+`ai/response_style.py` extracts presentation preferences separately from access
+limits. `Understanding.response_format` is schema-validated and preserved through
+session validation. `cli/execution.py` scopes rendering around the existing
+trusted dispatcher; the ContextVar is restored on error. The report producer
+supplies a factual paragraph where supported; otherwise the renderer includes a
+bounded selection of actual report rows. No model-generated success claims or
+extra source reads are needed for reformatting.
+
+`SessionMemory.last_report` retains only the most recent successful report for
+aggregate follow-ups. It is never added to model context or persisted. Selected
+file references take precedence over aggregate reformatting. New tests and the
+independent review findings are documented in `CONVERSATION_REVIEW.md`.
+
+### Progress questions and recorded status
+
+The interpreter's `sync_status` information need is distinct from the `sync`
+mutation goal and command explanations. It maps to the existing status capability
+with `recorded=true`, `offline=true`, `scan=false` and a directory when scoped.
+Session validation requires those flags and preserves folder scope; unsupported
+individual-file/type selection asks for clarification. Explicit question-plus-action
+sequences retain independent approvals. Original-request guards reject processing
+commands for pure count questions even if a model proposes them.
+
+`services/sync_status.py` joins local indexed metadata and journal state in a
+read-only SQLite transaction. It never initializes schema, reads source content,
+uses remote credentials or calls Supabase. Missing history is unknown/unrecorded.
+See `USER_QUESTION_SCENARIOS.md` for exact count meanings and limitations.
+
+### Guidance versus execution
+
+`Understanding.response_mode` separates guidance from known answers and new
+operations. `requested_depth` preserves requests for expanded coverage. The local
+model selects verified facts through `ai/guidance.py`; generated prose, executable
+strings and arbitrary claims are not accepted. `cli/session.py` rederives guidance
+from the current registry and actual context, blocks guidance/action mixtures and
+rejects silent recursive-to-immediate downgrades.
+
+`Report.coverage` contains producer-supplied metadata about access and coverage.
+Session memory sends that bounded snapshot, not report paragraphs/source evidence.
+New guidance clears obsolete clarification state. Directory identity deduplication
+uses device/inode values rather than case-folded path strings. See
+`GUIDANCE_FOLLOWUPS.md` for rationale, tests and model relevance limitations.
+
+### Chat IDs and opt-in summary memory
+
+`cli/chat_history.py` owns chat lifecycle UI; `services/chat_history.py` owns validated
+rolling summaries, context budgets and private SQLite storage. Each interactive
+chat gets a UUID. Exit offers continue, save-summary-and-exit, or exit without
+saving. EOF never implies consent. Default startup reads at most three linked saved
+summaries; `--resume CHAT_ID` continues that ID and `--fresh` ignores saved context.
+
+The summary schema keeps goals, observed outcomes, command names/scope/verification,
+paths, historical access requests and unresolved questions. It excludes report
+bodies, source evidence and full transcripts. Snapshots are deterministic structured
+notes; no additional AI call is needed to create or save them. They are bounded
+and are not a lossless record of every detail. Stored material is reference-only,
+not approval, current-file evidence or a live pending action.
+
+The sidecar database path is `<LOCAL_DB_PATH>.chats.sqlite`; creation and writes
+occur only after explicit save consent. The new database has one versioned JSON
+summary row per saved chat and parent IDs; resaving replaces the same chat row.
+Existing workspace/Supabase migrations are unchanged. Scanner excludes this
+database and its SQLite sidecars. New files use mode 0600.
+
+`SEARCHIFY_CHAT_SUMMARY_CHARS` defaults to 6000 and
+`SEARCHIFY_CHAT_CONTEXT_CHARS` defaults to 12000. Budgets measure serialized JSON
+characters, not tokens; recent context, rolling notes and historical summaries are
+compacted together. Current critical scope references are preserved or the request
+fails safely. The existing full-prompt gate and Ollama token window remain in place.

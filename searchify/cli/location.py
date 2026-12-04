@@ -168,14 +168,17 @@ class DirectoryContext:
             self.selected = path
         elif target.reference == "named":
             with ui.activity("Locating the discussed folder"):
+                known = [folder.path for folder in folders]
+                if self.selected:
+                    known.append(self.selected)
+                selected_matches = (
+                    self.selected
+                    and self.selected.name.casefold() == target.value.casefold()
+                )
                 found = (
-                    self.index.find_immediate(
-                        target.value, known=[folder.path for folder in folders]
-                    )
-                    if shallow
-                    else self.index.find(
-                        target.value, known=[folder.path for folder in folders]
-                    )
+                    self.index.find_immediate(target.value, known=known)
+                    if shallow or selected_matches
+                    else self.index.find(target.value, known=known)
                 )
             self.last_search = {
                 "name": target.value,

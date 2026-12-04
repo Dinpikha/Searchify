@@ -1,6 +1,7 @@
 """User meaning, independent of CLI operations. The interpreter has no executor."""
 
 import json
+import re
 from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from importlib.resources import files
@@ -46,11 +47,14 @@ REFERENCES = ("none", "current", "named", "path", "selected", "result")
 INFORMATION = (
     "none",
     "known_state",
+    "sync_status",
     "capability_docs",
     "directory_metadata",
     "indexed_metadata",
     "source_evidence",
     "cached_results",
+    "conversation_history",
+    "user_name",
     "change_state",
     "missing_input",
 )
@@ -86,6 +90,9 @@ class Understanding:
     scope: Subject | None = None
     question: str | None = None
     limits: tuple[str, ...] = ()
+    response_format: str = "auto"
+    response_mode: str = "auto"
+    requested_depth: str = "unspecified"
 
     def data(self):
         value = {
@@ -94,6 +101,12 @@ class Understanding:
             "subject": self.subject.data(),
             "information_needed": list(self.information_needed),
         }
+        if self.response_mode != "auto":
+            value["response_mode"] = self.response_mode
+        if self.requested_depth != "unspecified":
+            value["requested_depth"] = self.requested_depth
+        if self.response_format != "auto":
+            value["response_format"] = self.response_format
         if self.limits:
             value["limits"] = list(self.limits)
         if self.scope:
@@ -150,7 +163,16 @@ def understanding_from_data(value):
     if (
         not isinstance(value, dict)
         or not required <= set(value)
-        or set(value) - required - {"scope", "question", "limits"}
+        or set(value)
+        - required
+        - {
+            "scope",
+            "question",
+            "limits",
+            "response_format",
+            "response_mode",
+            "requested_depth",
+        }
     ):
         raise PlanError("Expected user meaning, not a command or executable plan.")
     if value["request_type"] not in REQUEST_TYPES or value["goal"] not in GOALS:
@@ -172,6 +194,22 @@ def understanding_from_data(value):
         or len(limits) != len(set(limits))
     ):
         raise PlanError("The interpreter returned invalid read limits.")
+    from searchify.ai.response_style import FORMATS
+
+    response_format = value.get("response_format", "auto")
+    if response_format not in FORMATS:
+        raise PlanError("The interpreter returned an unsupported response format.")
+    response_mode = value.get("response_mode", "auto")
+    requested_depth = value.get("requested_depth", "unspecified")
+    if response_mode not in (
+        "auto",
+        "answer",
+        "guidance",
+        "action",
+    ) or requested_depth not in ("unspecified", "immediate", "recursive"):
+        raise PlanError(
+            "The interpreter returned an invalid response mode or requested depth."
+        )
     subject = _subject(value["subject"])
     scope = _subject(value["scope"], scope=True) if "scope" in value else None
     question = (
@@ -198,9 +236,14 @@ def understanding_from_data(value):
         )
     if "missing_input" in needed and value["goal"] != "clarify":
         raise PlanError("Missing input requires a clarification goal.")
-    if "capability_docs" in needed and subject.kind not in (
-        "application",
-        "capability",
+    if (
+        "capability_docs" in needed
+        and subject.kind
+        not in (
+            "application",
+            "capability",
+        )
+        and response_mode != "guidance"
     ):
         raise PlanError("Command documentation cannot describe filesystem contents.")
     if value["goal"] == "rank" and subject.kind not in ("file", "directory"):
@@ -213,6 +256,9 @@ def understanding_from_data(value):
         scope,
         question,
         tuple(limits),
+        response_format,
+        response_mode,
+        requested_depth,
     )
 
 
@@ -256,6 +302,9 @@ def understanding_schema():
             "goal": {"enum": list(GOALS)},
             "subject": subject,
             "scope": scope,
+            "response_mode": {"enum": ["answer", "guidance", "action"]},
+            "requested_depth": {"enum": ["unspecified", "immediate", "recursive"]},
+            "response_format": {"enum": ["auto", "paragraph", "bullets", "table"]},
             "limits": {
                 "type": "array",
                 "uniqueItems": True,
@@ -271,7 +320,14 @@ def understanding_schema():
             },
             "question": {"type": "string", "minLength": 1, "maxLength": 400},
         },
-        "required": ["request_type", "goal", "subject", "information_needed"],
+        "required": [
+            "request_type",
+            "goal",
+            "subject",
+            "information_needed",
+            "response_mode",
+            "requested_depth",
+        ],
     }
 
 
@@ -284,7 +340,12 @@ class IntentInterpreter:
             {
                 "application": "Searchify, a local-first file companion",
                 "capabilities": [
-                    {"id": item["id"], "purpose": item["purpose"]} for item in handbook
+                    {
+                        "id": item["id"],
+                        "purpose": item["purpose"],
+                        "limitations": item["limitations"],
+                    }
+                    for item in handbook
                 ],
                 "workspace": context,
                 "request": request,
@@ -298,14 +359,41 @@ class IntentInterpreter:
         meaning = understanding_from_data(
             self.generate(understanding_schema(), prompt_text("intent"), prompt)
         )
-        limits = set(meaning.limits) | set(explicit_limits(request))
+        from searchify.ai.response_style import requested_format
+
+        if (
+            meaning.request_type == "task"
+            and meaning.goal
+            in ("sync", "summarize", "register", "configure", "unregister", "refresh")
+            and "sync_status" in meaning.information_needed
+        ):
+            meaning = replace(meaning, information_needed=("change_state",))
+        if (
+            "sync_status" in meaning.information_needed
+            and meaning.response_format == "auto"
+        ):
+            meaning = replace(meaning, response_format="paragraph")
+        explicit = set(explicit_limits(request))
+        # Content/depth limits remain conservative. Folder-only is a selection
+        # filter, not read authorization: history cannot silently hide files.
+        limits = (set(meaning.limits) - {"directories_only"}) | explicit
         meaning = replace(
-            meaning, limits=tuple(item for item in LIMITS if item in limits)
+            meaning,
+            limits=tuple(item for item in LIMITS if item in limits),
+            response_format=requested_format(request)
+            if requested_format(request) != "auto"
+            else meaning.response_format,
         )
         if (
-            limits
+            explicit
             and meaning.subject.kind == "directory"
             and meaning.request_type not in ("clarification", "unsupported")
+            and meaning.goal == "sync"
+            and re.search(
+                r"\b(inspect|list|show|overview|summary|summari[sz]e|tell)\b",
+                request,
+                re.IGNORECASE,
+            )
         ):
             meaning = replace(
                 meaning, goal="list", information_needed=("directory_metadata",)
