@@ -163,7 +163,7 @@ class SessionTests(unittest.TestCase):
             _, text = self.run_session(['which files here are most important?', '/exit'], ['n'], planner)
         read.assert_not_called()
         self.assertIn('searchify importance', text)
-        self.assertIn('512 KiB total', text)
+        self.assertIn('512 KiB total', ' '.join(text.split()))
 
     def test_literal_importance_yes_cannot_bypass_session_approval(self):
         with patch('searchify.cli.session.execute') as execute:
