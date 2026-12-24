@@ -72,30 +72,22 @@ MAX_CONTENT_SIZE = 2 * 1024 * 1024
 def extract_content(
     path, max_size=MAX_CONTENT_SIZE, extensions=TEXT_EXTENSIONS, strict=False
 ):
-    """
-    Extract text content from a file with safety bounds.
-
-    This function reads a file's content into memory for processing.
-    It performs multiple validation checks:
-    1. Extension allowlist check
-    2. File size bound (reads at most max_size + 1 bytes to detect overflow)
-    3. Null byte detection (rejects binary files)
-    4. UTF-8 decoding validation
+    """Return bounded UTF-8 text for an allowed extension, or an empty string.
 
     Args:
-        path: Path to the file (string or Path object)
-        max_size: Maximum bytes to read (default: MAX_CONTENT_SIZE = 2MB)
-        extensions: Allowable file extensions (default: TEXT_EXTENSIONS)
-        strict: If True, raise OSError on read failure; otherwise return empty string
+        path: Local file path whose identity/registration is checked by callers.
+        max_size: Requested byte ceiling, additionally capped by MAX_CONTENT_SIZE.
+        extensions: Allowed lowercase suffixes; unsupported files are not opened.
+        strict: Reraise OS read errors when True; it does not make decoding,
+            binary/null-byte or size rejection raise exceptions.
 
     Returns:
-        File content as UTF-8 string if valid, empty string otherwise.
-        Empty string is returned for: unsupported extension, size overflow,
-        null bytes, decoding errors, or OS errors (unless strict=True).
+        Decoded text, or an empty string for unsupported, oversized, binary,
+        undecodable or non-strict unreadable inputs. No content is cached here.
 
-    Note:
-        The +1 byte read allows detection of files that exceed max_size
-        without actually loading the entire oversized file into memory.
+    Reads one byte beyond the effective ceiling to detect growth/overflow without
+    loading the full file. This helper alone does not enforce registration or
+    no-symlink authorization; scanner/processing boundaries provide those checks.
     """
     path = Path(path)
 

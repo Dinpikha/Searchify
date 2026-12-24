@@ -16,7 +16,79 @@ Used by: All CLI commands for safe output
 import os
 import re
 import sys
+from contextlib import contextmanager
 from functools import lru_cache
+
+from searchify.ui import layout, theme
+
+_centered = layout.active
+WORKSPACE_WIDTH = theme.MAX_WIDTH
+
+
+def content_width(columns):
+    """Keep the chat readable on wide terminals without overflowing narrow ones."""
+    return theme.Viewport(columns).width
+
+
+def prompt_label(value):
+    """Align ordinary and hidden prompts using the same active viewport."""
+    console = _console() if _centered.get() else None
+    margin = layout.viewport(console).left if console else 0
+    return " " * margin + value
+
+
+def prompt(value):
+    """Preserve a new request entered at a confirmation instead of swallowing it."""
+    answer = input(prompt_label(value))
+    from searchify.services.conversation_context import (
+        current_context,
+        explicit_request,
+    )
+
+    context = current_context()
+    if (
+        context
+        and context.pending_confirmation
+        and (
+            explicit_request(answer)
+            or re.match(
+                r"^(?:where|what|why|how|show|save|remember)\b",
+                answer.strip(),
+                re.IGNORECASE,
+            )
+            or answer.strip().casefold() in ("/exit", "/quit", "exit", "quit")
+        )
+    ):
+        if len(answer) <= 4000:
+            context.deferred_request = answer
+        return "n"  # Cancel this approval only; the outer loop processes the request.
+    return answer
+
+
+@contextmanager
+def centered_workspace():
+    """Scope Rich layout to interactive chat, restoring it even on interruption.
+
+    A render hook aligns ordinary reports; live frames use the same layout
+    explicitly. Pipes and standalone command output keep their prior margins.
+    """
+    console = _console() if is_interactive() else None
+    if console is None or not console.is_terminal or os.getenv("TERM") == "dumb":
+        yield
+        return
+    from rich.console import Group
+
+    class ColumnHook:
+        def process_renderables(self, renderables):
+            return [layout.column(Group(*renderables), console)]
+
+    token = _centered.set(True)
+    console.push_render_hook(ColumnHook())
+    try:
+        yield
+    finally:
+        console.pop_render_hook()
+        _centered.reset(token)
 
 
 def literal(value):
@@ -80,9 +152,25 @@ def heading(value):
     if console is None:
         line(value)
     else:
-        console.print(
-            literal(value), style="bold magenta", markup=False, highlight=False
-        )
+        console.print(literal(value), style=theme.BRAND, markup=False, highlight=False)
+
+
+def notice(kind, value, *, title=None):
+    """One compact, labelled state line; plain/piped output keeps its original text."""
+    console = _console()
+    if console is None or not is_interactive():
+        line(value)
+        return
+    from rich.text import Text
+
+    label = title or theme.LABELS.get(kind, "Info")
+    console.print(
+        Text.assemble(
+            (literal(label) + " · ", "bold " + theme.TONES.get(kind, theme.ACCENT)),
+            literal(value),
+        ),
+        highlight=False,
+    )
 
 
 def line(value=""):
@@ -120,12 +208,20 @@ def table(title, columns, rows):
         for row in rows:
             line(" | ".join(str(value) for value in row))
         return
-    from rich.table import Table
+    from rich.console import Group
     from rich.text import Text
 
-    result = Table(title=literal(title), show_header=True)
-    for column in columns:
-        result.add_column(literal(column))
-    for row in rows:
-        result.add_row(*(Text(literal(value)) for value in row))
-    console.print(result)
+    from searchify.ui import layout
+    from searchify.ui.reporting import file_table
+
+    width = layout.viewport(console).width
+    data = tuple(tuple(literal(value) for value in row) for row in rows)
+    console.print(
+        layout.constrain(
+            Group(
+                Text(literal(title), style=theme.BRAND),
+                file_table(tuple(literal(value) for value in columns), data, width),
+            ),
+            console,
+        )
+    )

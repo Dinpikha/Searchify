@@ -119,6 +119,9 @@ class Settings:
         "SEARCHIFY_COMMAND_MODEL", os.getenv("SUMMARY_MODEL", "qwen2.5-coder:7b")
     )
 
+    # Small local intent classifier; command planning keeps its own model.
+    ROUTER_MODEL: str = os.getenv("SEARCHIFY_ROUTER_MODEL", "qwen2.5:0.5b")
+
     # Model selection
     # SUMMARY_MODEL: LLM for generating file summaries (default: qwen2.5-coder:7b)
     SUMMARY_MODEL: str = os.getenv("SUMMARY_MODEL", "qwen2.5-coder:7b")

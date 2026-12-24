@@ -1,0 +1,8 @@
+Local Ollama, synthetic paths, no command execution, no database access.
+Initial run: 3/4 passed; explicit follow-up was incorrectly planned as names-only.
+Final run after guard:
+PASS original documentation discovery -> inspect_folder documentation=true read_contents=false
+PASS correction seeking explanation file -> inspect_folder documentation=true read_contents=false
+PASS explicit no-content discovery -> inspect_folder documentation=true read_contents=false
+PASS explicit read-and-recommend follow-up -> inspect_folder documentation=true read_contents=true
+4/4 passed.

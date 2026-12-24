@@ -10,6 +10,7 @@ LIMITS = ("immediate_only", "no_content", "directories_only")
 
 
 def explicit_limits(request):
+    """Extract current user restrictions independently of the model’s interpretation."""
     text = request_language(request)
     found = set()
     if re.search(
@@ -36,21 +37,45 @@ def explicit_limits(request):
 
 
 def progress_question(request):
+    """Recognize requests for saved processing counts rather than permission to start processing."""
     text = request_language(request)
+    # Questions about existing state are never permission to mutate it. Explicit
+    # action clauses still go through normal planning and separate approvals.
+    if re.search(
+        r"(?:^|[;?!,]|\bthen\b|\band\b)\s*(?:(?:please|now)\s+|(?:can|could|would) you\s+)?"
+        r"(?:sync|upload|register|index|summari[sz]e|start|run|configure|change|add|remove)\b",
+        text,
+    ):
+        return False
     return bool(
         re.search(
-            r"\b(how many|how much|how far|what.*status|has .*finished|did .*finish|are .*waiting)\b",
+            r"\b(how many|how much|how far|status|has .*finished|did .*finish|are .*waiting|"
+            r"(?:is|are|was|were|has|have|did)\b.*\b(?:synced|registered|summari[sz]ed|uploaded|upload|indexed))\b",
             text,
         )
         and re.search(
-            r"\b(sync|synced|syncing|summari[sz]ed|summaries|uploaded|upload|database|waiting|indexed)\b",
+            r"\b(sync|synced|syncing|summari[sz]ed|summaries|registered|uploaded|upload|database|waiting|indexed|folder|directory)\b",
             text,
+        )
+    )
+
+
+def forbids_network(request):
+    """Treat explicit offline/no-transmission wording as a boundary, not a hint."""
+    return bool(
+        re.search(
+            r"\boffline\b|\bwithout (?:network|internet|connecting)\b|\bno (?:network|internet)\b|"
+            r"\b(?:do not|don't|never)\s+(?:upload|send|connect)\b",
+            request_language(request),
         )
     )
 
 
 def enforce_limits(proposal, request):
     """Run before path discovery or approval, including for injected planners."""
+    from searchify.ai.answer_requirements import validate_answer
+
+    validate_answer(proposal, request)
     actions = proposal.steps or ((proposal.action,) if proposal.action else ())
     guarded = [(request, action) for action in actions]
     if proposal.steps:
@@ -60,6 +85,30 @@ def enforce_limits(proposal, request):
         if len(clauses) == len(actions):
             guarded = list(zip(clauses, actions))
     for clause, action in guarded:
+        from searchify.ai.status_request import evidence_mode
+
+        requires_cloud = (
+            (action.name in ("sync", "summarize") and not action.get("dry_run"))
+            or (action.name == "search" and action.get("semantic"))
+            or (action.name == "status" and action.get("live"))
+        )
+        if requires_cloud and forbids_network(clause):
+            raise PlanError(
+                "This operation needs cloud access, but you asked to stay offline or avoid transmission. Nothing was run; choose a local preview or explicitly allow the cloud operation."
+            )
+        mode = evidence_mode(clause)
+        if mode == "conflict":
+            raise PlanError(
+                "A live cloud check needs a network connection. Choose live verification or offline records; nothing was run."
+            )
+        if mode == "live" and (action.name != "status" or not action.get("live")):
+            raise PlanError(
+                "You requested live cloud verification; an offline result cannot answer that. Nothing was run."
+            )
+        if mode == "recorded" and action.name == "status" and action.get("live"):
+            raise PlanError(
+                "This question only authorizes saved local records. Ask explicitly for a live cloud check."
+            )
         if progress_question(clause) and action.name in (
             "sync",
             "summarize",
@@ -75,6 +124,7 @@ def enforce_limits(proposal, request):
             )
         if (
             progress_question(clause)
+            and mode != "live"
             and action.name == "status"
             and (
                 not action.get("recorded")
@@ -101,6 +151,7 @@ def enforce_limits(proposal, request):
 
     def checked(action):
         # Fail closed: none of the other operations guarantees this read boundary.
+        """Keep compatible read-only actions and reject operations that cross the requested access boundary."""
         if (
             action.name == "status"
             and (action.get("directory") is not None or action.get("recorded"))
@@ -111,6 +162,12 @@ def enforce_limits(proposal, request):
         if action.name != "inspect_folder":
             raise PlanError(
                 "I stopped this plan because it could read beyond the folder names you asked for. Nothing was run. Try “list only the immediate folders in PATH”."
+            )
+        if action.get("read_contents") and limits.intersection(
+            {"no_content", "immediate_only", "directories_only"}
+        ):
+            raise PlanError(
+                "This request excludes content reading or subfolder access. Nothing was read."
             )
         arguments = dict(action.arguments)
         if "directories_only" in limits:

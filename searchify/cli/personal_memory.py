@@ -20,12 +20,14 @@ NO = {"n", "no", "no thanks", "no thank you"}
 
 
 def introduction(text):
+    """Accept explicit self-introductions rather than inferring identity from files or usernames."""
     match = INTRO.fullmatch(text.strip())
     return match[1] if match and len(match[1]) <= 80 else None
 
 
 def answer(request, memory):
     """Offer a separate, explicit consent step; this function never reads storage."""
+    memory.pending = None
     if memory.personal_name:
         message = f"You introduced yourself as {memory.personal_name}."
     else:

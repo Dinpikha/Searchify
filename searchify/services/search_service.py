@@ -53,19 +53,20 @@ class SearchService:
         self.retrieval = retrieval if retrieval is not None else SemanticSearch()
 
     def search(self, query, limit=None):
-        """
-        Execute semantic search for the given query.
+        """Embed query text locally and retrieve ranked stored descriptions remotely.
 
         Args:
-            query: Natural language search query string
-            limit: Maximum results to return (default: settings.INITIAL_CANDIDATE_LIMIT=10,
-                   max: 1000)
+            query: Nonblank natural-language query; only surrounding space is stripped.
+            limit: Validated top-K bound, defaulting to INITIAL_CANDIDATE_LIMIT.
 
         Returns:
-            List of result dicts with file_id, summary, path, similarity, etc.
+            Ranked remote dictionaries containing file IDs, paths, summaries and
+            similarity scores. Scores are rankings, not confidence percentages.
 
-        Raises:
-            ValueError: If query is empty or limit is invalid
+        Generates a query embedding, then calls the existing pgvector RPC using the
+        embedding model identity. It performs no query rewriting, fusion or reranking
+        and does not open originals. CLI handlers separately filter availability,
+        current directory rules and optional folder scope after this candidate set.
         """
         if not isinstance(query, str) or not query.strip():
             raise ValueError("Search query must be nonempty text.")

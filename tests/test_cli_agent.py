@@ -130,7 +130,7 @@ class SessionTests(unittest.TestCase):
         self.assertEqual(planner.propose.call_args.args[1]['location']['working_directory'], str(self.source))
         self.assertIn('searchify importance', text)
         self.assertIn('Before:', text)
-        self.assertIn('After:', text)
+        self.assertIn('Read-only folder command finished', text)
         self.assertIn('README.md', text)
         self.assertNotIn('Question: Please specify', text)
         self.assertNotIn('SYNTHETIC_PRIVATE_README_CONTENT', text)
@@ -205,7 +205,8 @@ class SessionTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn('possible matches', text)
         self.assertIn('synthetic.txt', text)
-        self.assertNotIn('SEARCH RESULTS', text)
+        self.assertIn('SEARCH RESULTS', text)
+        self.assertIn('Filename', text)
         self.assertNotIn('SOURCE_CANARY_SYNTHETIC_PRIVATE_CONTENT', text)
 
     def test_semantic_search_conversation_uses_real_policy_filter_and_saved_description(self):
@@ -222,10 +223,123 @@ class SessionTests(unittest.TestCase):
              redirect_stdout(io.StringIO()) as stream, presentation.response_format('conversation'):
             service.return_value.search.return_value = rows
             self.assertEqual(legacy.search(SimpleNamespace(query='biology notes', limit=10, semantic=True, details=False)), 0)
-        self.assertIn('Synthetic biology lecture notes.', stream.getvalue())
+        self.assertIn('Synthetic biology lecture notes.', ' '.join(stream.getvalue().split()))
         self.assertNotIn('OUTSIDE_SYNTHETIC_MARKER', stream.getvalue())
-        self.assertNotIn('SEARCH RESULTS', stream.getvalue())
+        self.assertIn('SEARCH RESULTS', stream.getvalue())
         self.assertNotIn('SOURCE_CANARY_SYNTHETIC_PRIVATE_CONTENT', stream.getvalue())
+
+    def test_documentation_lookup_dispatches_only_after_approval(self):
+        from searchify.ai.intent import Understanding, Subject
+        (self.source / 'docs').mkdir()
+        (self.source / 'docs' / 'documentation.md').write_text('SYNTHETIC_DOCUMENTATION_BODY')
+        planner = Mock()
+        planner.propose.return_value = replace(
+            proposal('inspect_folder', directory=str(self.source), documentation=True),
+            understanding=Understanding('question', 'find', Subject('file', 'none'), ('documentation_files',)),
+        )
+        _, cancelled = self.run_session(['Find project documentation', '/exit'], ['no'], planner)
+        self.assertNotIn('documentation.md', cancelled)
+        _, approved = self.run_session(['Find project documentation', '/exit'], ['yes'], planner)
+        self.assertIn('documentation.md', approved)
+        self.assertNotIn('SYNTHETIC_DOCUMENTATION_BODY', approved)
+        self.assertNotIn('No subfolders were opened', approved)
+
+    def test_search_retains_selected_folder_and_excludes_other_root(self):
+        from searchify.ai.intent import Understanding, Subject
+        other = self.base / 'other'
+        other.mkdir()
+        (other / 'synthetic_other.txt').write_text('OTHER_SYNTHETIC_BODY')
+        registry = FileRegistry(self.db)
+        registry.register(self.source)
+        registry.register(other)
+        self.run_session(['searchify index', '/exit'], ['yes',], Mock())
+        planner = Mock()
+        planner.propose.side_effect = [
+            proposal('inspect_folder', directory=str(self.source)),
+            replace(proposal('search', query='synthetic'), understanding=Understanding(
+                'question', 'find', Subject('file', 'none'), ('indexed_metadata',), response_format='paragraph',
+            )),
+        ]
+        _, text = self.run_session(['Inspect this folder', 'Find my synthetic file', '/exit'], ['yes', 'yes'], planner)
+        self.assertIn('synthetic.txt', text)
+        self.assertNotIn('synthetic_other.txt', text)
+        self.assertIn('--directory=', text)
+        self.assertNotIn('Query: synthetic. Search:', text)
+
+    def test_scan_menu_uses_trusted_cli_without_model_and_does_not_read_on_decline(self):
+        with patch('searchify.cli.content_review.read_source') as reader:
+            planner = Mock()
+            _, text = self.run_session(['/scan', '/exit'], ['yes', '4'], planner)
+        planner.propose.assert_not_called()
+        reader.assert_not_called()
+        self.assertIn('particular folders', text)
+        self.assertIn('Particular candidate files', text)
+        self.assertIn('No contents were read', text)
+
+    def test_approved_documentation_content_review_recommends_guide(self):
+        import shlex
+        (self.source / 'docs').mkdir()
+        (self.source / 'docs' / 'DEVELOPER_GUIDE.md').write_text('# Developer Guide\n## Architecture\n## Execution flow\nSYNTHETIC_PRIVATE_DOC_BODY')
+        planner = Mock()
+        _, text = self.run_session([
+            'searchify inspect --documentation --read-contents ' + shlex.quote(str(self.source)), '/exit'
+        ], ['yes', '1', 'yes'], planner)
+        planner.propose.assert_not_called()
+        self.assertIn('I suggest starting with', text)
+        self.assertIn('DEVELOPER_GUIDE.md', text)
+        self.assertNotIn('SYNTHETIC_PRIVATE_DOC_BODY', text)
+
+    def test_feedback_reuses_only_after_two_successful_acknowledged_results(self):
+        FileRegistry(self.db).register(self.source)
+        self.run_session(['searchify index', '/exit'], ['yes'], Mock())
+        planner = Mock()
+        planner.propose.return_value = proposal('search', query='synthetic')
+        with patch('searchify.cli.session.execute', wraps=session.execute) as execute:
+            _, text = self.run_session([
+                'Find synthetic notes', 'thanks', 'Find synthetic notes', 'good',
+                'Find synthetic notes', '/feedback', '/exit'
+            ], ['yes', 'yes', 'yes'], planner)
+        self.assertEqual(planner.propose.call_count, 2)
+        self.assertEqual(execute.call_count, 3)
+        self.assertIn('previously acknowledged route', text)
+        self.assertIn('1 confirmed', text)
+
+    def test_cached_feedback_route_still_needs_approval_and_can_be_reset(self):
+        FileRegistry(self.db).register(self.source)
+        self.run_session(['searchify index', '/exit'], ['yes'], Mock())
+        planner = Mock()
+        planner.propose.return_value = proposal('search', query='synthetic')
+        with patch('searchify.cli.session.execute', wraps=session.execute) as execute:
+            _, text = self.run_session([
+                'Find synthetic notes', 'thanks', 'Find synthetic notes', 'good',
+                'Find synthetic notes', '/feedback reset', 'Find synthetic notes', '/exit'
+            ], ['yes', 'yes', 'no', 'yes'], planner)
+        self.assertEqual(planner.propose.call_count, 3)
+        self.assertEqual(execute.call_count, 3)
+        self.assertIn('Cancelled', text)
+        self.assertIn('0 confirmed', text)
+
+    def test_thanks_for_help_is_not_feedback_for_an_earlier_file_result(self):
+        FileRegistry(self.db).register(self.source)
+        self.run_session(['searchify index', '/exit'], ['yes'], Mock())
+        planner = Mock()
+        planner.propose.return_value = proposal('search', query='synthetic')
+        self.run_session([
+            'Find synthetic notes', '/help', 'thanks',
+            'Find synthetic notes', 'good', 'Find synthetic notes', '/exit'
+        ], ['yes', 'yes', 'yes'], planner)
+        self.assertEqual(planner.propose.call_count, 3)
+
+    def test_app_explanation_needs_no_model_or_operation(self):
+        planner = Mock()
+        with patch('searchify.cli.session.execute') as execute:
+            _, text = self.run_session([
+                'can you tell me what searchify does?', '/exit'
+            ], planner=planner)
+        planner.propose.assert_not_called()
+        execute.assert_not_called()
+        self.assertIn('Searchify helps you find and understand local files', text)
+        self.assertNotIn('Clarification requires', text)
 
     def test_search_report_details_do_not_replan_reexecute_or_read_sources(self):
         FileRegistry(self.db).register(self.source)
@@ -260,7 +374,7 @@ class SessionTests(unittest.TestCase):
         self.assertEqual(registry.metadata(), {})
         self.assertLess(text.index('Before:'), text.index('Registered directory'))
         self.assertIn('Expected:', text)
-        self.assertIn('After: Folder settings verified.', text)
+        self.assertIn('Folder settings verified.', text)
         self.assertNotIn('SOURCE_CANARY_SYNTHETIC_PRIVATE_CONTENT', json.dumps(planner.propose.call_args.args[1]))
 
     def test_explicit_index_and_search_dispatch_the_real_cli_without_a_model(self):

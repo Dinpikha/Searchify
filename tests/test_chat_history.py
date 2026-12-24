@@ -327,15 +327,14 @@ class ChatLifecycleTests(unittest.TestCase):
 
     def test_discard_keeps_id_ephemeral_and_creates_no_database(self):
         _, text = self.run_chat(["where am i?", "/exit"], [""])
-        self.assertRegex(text, r"Chat: [0-9a-f-]{36}")
+        self.assertNotIn("Chat:", text)
         self.assertFalse(self.store.path.exists())
         self.assertFalse(self.db.exists())
 
     def test_continue_retains_same_id_and_memory(self):
         _, text = self.run_chat(["hi", "/exit", "where am i?", "/exit"], ["c", ""])
-        ids = re.findall(r"Chat: ([0-9a-f-]{36})", text)
-        self.assertEqual(len(ids), 1)
-        self.assertIn("Continuing chat " + ids[0], text)
+        self.assertNotIn("Chat:", text)
+        self.assertIn("Continuing this chat.", text)
         self.assertFalse(self.store.path.exists())
 
     def test_save_then_link_new_chat_and_explicit_resume(self):
@@ -357,7 +356,8 @@ class ChatLifecycleTests(unittest.TestCase):
         _, text = self.run_chat(
             ["where am i?", "/exit"], ["s"], SimpleNamespace(resume=first["chat_id"])
         )
-        self.assertIn("Chat: " + first["chat_id"], text)
+        self.assertNotIn(first["chat_id"], text)
+        self.assertIn("Loaded a saved conversation summary.", text)
         self.assertEqual(len(self.store.list()), 1)
         self.assertGreater(
             self.store.load()["summary"]["turn_count"], first["summary"]["turn_count"]
@@ -396,7 +396,7 @@ class ChatLifecycleTests(unittest.TestCase):
             )
         self.assertIn("still open", text)
         self.assertNotIn("SYNTHETIC_PRIVATE_ERROR", text)
-        self.assertEqual(text.count("Chat:"), 1)
+        self.assertEqual(text.count("Chat:"), 0)
 
     def test_saved_context_does_not_authorize_a_new_operation(self):
         FileRegistry(self.db).register(self.source)

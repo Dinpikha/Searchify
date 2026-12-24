@@ -1,0 +1,1486 @@
+{
+  "generated_at": "2026-12-07T07:37:50.836289+00:00",
+  "scenario": "Exact typed-context acceptance conversation",
+  "result": "PASS",
+  "fixtures": "25 real temporary synthetic documentation files; no real user files",
+  "cloud_transport": "Mocked repository metadata; no live network or credentials",
+  "checkpoints": [
+    {
+      "event": "operation_completed",
+      "runtime_cloud_freshness": null,
+      "persistent_context": {
+        "schema_version": 1,
+        "working_directory": null,
+        "active_folder": null,
+        "registered_root": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes",
+        "last_intent": "index",
+        "reference_source": "none",
+        "last_successful_operation": {
+          "name": "index",
+          "folder": null,
+          "completed_at": "2026-12-07T07:37:50.726679+00:00"
+        },
+        "last_recommended_file": null,
+        "selected_file": null,
+        "recent_search_results": [],
+        "ranked_documents": [],
+        "reviewed_file_count": 0,
+        "evidence_references": [],
+        "pending_question": null,
+        "pending_confirmation": null,
+        "workflow": {
+          "goal": "searchify index",
+          "steps": [
+            "index"
+          ],
+          "stage": 1,
+          "directory": null,
+          "state": "paused",
+          "remaining": [
+            "index"
+          ],
+          "updated_at": "2026-12-07T07:37:50.688415+00:00",
+          "goal_truncated": false
+        },
+        "suspended_workflow": null,
+        "last_local_sync_status": {
+          "folder": null,
+          "observed_at": "2026-12-07T07:37:50.726582+00:00",
+          "freshness": "historical",
+          "available": true,
+          "indexed": 26,
+          "completed": 0,
+          "pending": 26,
+          "processing": 0,
+          "skipped": 0,
+          "failed": 0,
+          "cloud_records": null,
+          "verified_files": null,
+          "files": [
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/README.md",
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/synthetic.txt",
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/DEVELOPER_GUIDE.md",
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-00.md",
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-01.md",
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-02.md",
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-03.md",
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-04.md",
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-05.md",
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-06.md",
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-07.md",
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-08.md",
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-09.md",
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-10.md",
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-11.md",
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-12.md",
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-13.md",
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-14.md",
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-15.md",
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-16.md"
+          ],
+          "verification_state": "recorded"
+        },
+        "last_cloud_verification": null,
+        "authorized_scopes": [],
+        "focus_paths": [],
+        "updated_at": "2026-12-07T07:37:50.726680+00:00",
+        "restored": true,
+        "resolution": {
+          "kind": "none",
+          "folder": null,
+          "paths": [],
+          "evidence_ids": [],
+          "question": null
+        },
+        "deferred_request": null
+      }
+    },
+    {
+      "event": "operation_completed",
+      "runtime_cloud_freshness": null,
+      "persistent_context": {
+        "schema_version": 1,
+        "working_directory": null,
+        "active_folder": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes",
+        "registered_root": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes",
+        "last_intent": "recommend_document",
+        "reference_source": "review",
+        "last_successful_operation": {
+          "name": "inspect_folder",
+          "folder": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes",
+          "completed_at": "2026-12-07T07:37:50.778636+00:00"
+        },
+        "last_recommended_file": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/DEVELOPER_GUIDE.md",
+        "selected_file": null,
+        "recent_search_results": [],
+        "ranked_documents": [
+          {
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/DEVELOPER_GUIDE.md",
+            "rank": 1,
+            "source": "content-review",
+            "observed_at": "2026-12-07T07:37:50.767019+00:00",
+            "evidence_id": "review_8ccef07d9b6287d08726",
+            "version_hash": "282a3adcf157d0bbe83342264e41296d03ba6c7632582343cf4945a01eae2119",
+            "version_kind": "review-prefix"
+          },
+          {
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/README.md",
+            "rank": 2,
+            "source": "content-review",
+            "observed_at": "2026-12-07T07:37:50.764868+00:00",
+            "evidence_id": "review_d88957fbd5284aae446c",
+            "version_hash": "13bbca7162c14aac7223d67b14a792f2472f2804330f5b80355c238fb50a0d91",
+            "version_kind": "review-prefix"
+          },
+          {
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-00.md",
+            "rank": 3,
+            "source": "content-review",
+            "observed_at": "2026-12-07T07:37:50.765027+00:00",
+            "evidence_id": "review_6b0a6a4d8d1d9f168066",
+            "version_hash": "88f759928ee5a838af8ab482f0163bc1fc70ac8d626b170118a14fd410fc5c06",
+            "version_kind": "review-prefix"
+          },
+          {
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-01.md",
+            "rank": 4,
+            "source": "content-review",
+            "observed_at": "2026-12-07T07:37:50.765134+00:00",
+            "evidence_id": "review_17093f214bb52b96cf6b",
+            "version_hash": "88f759928ee5a838af8ab482f0163bc1fc70ac8d626b170118a14fd410fc5c06",
+            "version_kind": "review-prefix"
+          },
+          {
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-02.md",
+            "rank": 5,
+            "source": "content-review",
+            "observed_at": "2026-12-07T07:37:50.765229+00:00",
+            "evidence_id": "review_42fa4712515ddebbf681",
+            "version_hash": "88f759928ee5a838af8ab482f0163bc1fc70ac8d626b170118a14fd410fc5c06",
+            "version_kind": "review-prefix"
+          }
+        ],
+        "reviewed_file_count": 25,
+        "evidence_references": [
+          {
+            "id": "review_8ccef07d9b6287d08726",
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/DEVELOPER_GUIDE.md",
+            "root": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes",
+            "digest": "282a3adcf157d0bbe83342264e41296d03ba6c7632582343cf4945a01eae2119",
+            "reviewed_at": "2026-12-07T07:37:50.767019+00:00",
+            "read_limit": 76,
+            "truncated": false,
+            "lines": [
+              1,
+              2,
+              3
+            ],
+            "matches": [
+              "developer guide",
+              "architecture",
+              "execution flow"
+            ],
+            "reasons": [
+              "introduces the project for readers",
+              "covers project structure or architecture",
+              "explains execution or data flow"
+            ],
+            "score": 26,
+            "goal": "developer onboarding",
+            "state": "historical"
+          },
+          {
+            "id": "review_d88957fbd5284aae446c",
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/README.md",
+            "root": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes",
+            "digest": "13bbca7162c14aac7223d67b14a792f2472f2804330f5b80355c238fb50a0d91",
+            "reviewed_at": "2026-12-07T07:37:50.764868+00:00",
+            "read_limit": 36,
+            "truncated": false,
+            "lines": [
+              1
+            ],
+            "matches": [
+              "quick start"
+            ],
+            "reasons": [
+              "includes setup or getting-started guidance"
+            ],
+            "score": 6,
+            "goal": "developer onboarding",
+            "state": "historical"
+          },
+          {
+            "id": "review_6b0a6a4d8d1d9f168066",
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-00.md",
+            "root": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes",
+            "digest": "88f759928ee5a838af8ab482f0163bc1fc70ac8d626b170118a14fd410fc5c06",
+            "reviewed_at": "2026-12-07T07:37:50.765027+00:00",
+            "read_limit": 33,
+            "truncated": false,
+            "lines": [
+              1
+            ],
+            "matches": [
+              "quick start"
+            ],
+            "reasons": [
+              "includes setup or getting-started guidance"
+            ],
+            "score": 4,
+            "goal": "developer onboarding",
+            "state": "historical"
+          },
+          {
+            "id": "review_17093f214bb52b96cf6b",
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-01.md",
+            "root": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes",
+            "digest": "88f759928ee5a838af8ab482f0163bc1fc70ac8d626b170118a14fd410fc5c06",
+            "reviewed_at": "2026-12-07T07:37:50.765134+00:00",
+            "read_limit": 33,
+            "truncated": false,
+            "lines": [
+              1
+            ],
+            "matches": [
+              "quick start"
+            ],
+            "reasons": [
+              "includes setup or getting-started guidance"
+            ],
+            "score": 4,
+            "goal": "developer onboarding",
+            "state": "historical"
+          },
+          {
+            "id": "review_42fa4712515ddebbf681",
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-02.md",
+            "root": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes",
+            "digest": "88f759928ee5a838af8ab482f0163bc1fc70ac8d626b170118a14fd410fc5c06",
+            "reviewed_at": "2026-12-07T07:37:50.765229+00:00",
+            "read_limit": 33,
+            "truncated": false,
+            "lines": [
+              1
+            ],
+            "matches": [
+              "quick start"
+            ],
+            "reasons": [
+              "includes setup or getting-started guidance"
+            ],
+            "score": 4,
+            "goal": "developer onboarding",
+            "state": "historical"
+          }
+        ],
+        "pending_question": null,
+        "pending_confirmation": null,
+        "workflow": {
+          "goal": "Which document best explains Searchify?",
+          "steps": [
+            "inspect_folder"
+          ],
+          "stage": 1,
+          "directory": null,
+          "state": "paused",
+          "remaining": [
+            "inspect_folder"
+          ],
+          "updated_at": "2026-12-07T07:37:50.763858+00:00",
+          "goal_truncated": false
+        },
+        "suspended_workflow": null,
+        "last_local_sync_status": null,
+        "last_cloud_verification": null,
+        "authorized_scopes": [],
+        "focus_paths": [
+          "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/DEVELOPER_GUIDE.md",
+          "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/README.md",
+          "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-00.md"
+        ],
+        "updated_at": "2026-12-07T07:37:50.779181+00:00",
+        "restored": true,
+        "resolution": {
+          "kind": "none",
+          "folder": null,
+          "paths": [],
+          "evidence_ids": [],
+          "question": null
+        },
+        "deferred_request": null
+      }
+    },
+    {
+      "request": "Why?",
+      "event": "follow_up",
+      "runtime_cloud_freshness": null,
+      "persistent_context": {
+        "schema_version": 1,
+        "working_directory": null,
+        "active_folder": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes",
+        "registered_root": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes",
+        "last_intent": "follow-up:evidence",
+        "reference_source": "review",
+        "last_successful_operation": {
+          "name": "inspect_folder",
+          "folder": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes",
+          "completed_at": "2026-12-07T07:37:50.778636+00:00"
+        },
+        "last_recommended_file": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/DEVELOPER_GUIDE.md",
+        "selected_file": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/DEVELOPER_GUIDE.md",
+        "recent_search_results": [],
+        "ranked_documents": [
+          {
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/DEVELOPER_GUIDE.md",
+            "rank": 1,
+            "source": "content-review",
+            "observed_at": "2026-12-07T07:37:50.767019+00:00",
+            "evidence_id": "review_8ccef07d9b6287d08726",
+            "version_hash": "282a3adcf157d0bbe83342264e41296d03ba6c7632582343cf4945a01eae2119",
+            "version_kind": "review-prefix"
+          },
+          {
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/README.md",
+            "rank": 2,
+            "source": "content-review",
+            "observed_at": "2026-12-07T07:37:50.764868+00:00",
+            "evidence_id": "review_d88957fbd5284aae446c",
+            "version_hash": "13bbca7162c14aac7223d67b14a792f2472f2804330f5b80355c238fb50a0d91",
+            "version_kind": "review-prefix"
+          },
+          {
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-00.md",
+            "rank": 3,
+            "source": "content-review",
+            "observed_at": "2026-12-07T07:37:50.765027+00:00",
+            "evidence_id": "review_6b0a6a4d8d1d9f168066",
+            "version_hash": "88f759928ee5a838af8ab482f0163bc1fc70ac8d626b170118a14fd410fc5c06",
+            "version_kind": "review-prefix"
+          },
+          {
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-01.md",
+            "rank": 4,
+            "source": "content-review",
+            "observed_at": "2026-12-07T07:37:50.765134+00:00",
+            "evidence_id": "review_17093f214bb52b96cf6b",
+            "version_hash": "88f759928ee5a838af8ab482f0163bc1fc70ac8d626b170118a14fd410fc5c06",
+            "version_kind": "review-prefix"
+          },
+          {
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-02.md",
+            "rank": 5,
+            "source": "content-review",
+            "observed_at": "2026-12-07T07:37:50.765229+00:00",
+            "evidence_id": "review_42fa4712515ddebbf681",
+            "version_hash": "88f759928ee5a838af8ab482f0163bc1fc70ac8d626b170118a14fd410fc5c06",
+            "version_kind": "review-prefix"
+          }
+        ],
+        "reviewed_file_count": 25,
+        "evidence_references": [
+          {
+            "id": "review_8ccef07d9b6287d08726",
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/DEVELOPER_GUIDE.md",
+            "root": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes",
+            "digest": "282a3adcf157d0bbe83342264e41296d03ba6c7632582343cf4945a01eae2119",
+            "reviewed_at": "2026-12-07T07:37:50.767019+00:00",
+            "read_limit": 76,
+            "truncated": false,
+            "lines": [
+              1,
+              2,
+              3
+            ],
+            "matches": [
+              "developer guide",
+              "architecture",
+              "execution flow"
+            ],
+            "reasons": [
+              "introduces the project for readers",
+              "covers project structure or architecture",
+              "explains execution or data flow"
+            ],
+            "score": 26,
+            "goal": "developer onboarding",
+            "state": "historical"
+          },
+          {
+            "id": "review_d88957fbd5284aae446c",
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/README.md",
+            "root": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes",
+            "digest": "13bbca7162c14aac7223d67b14a792f2472f2804330f5b80355c238fb50a0d91",
+            "reviewed_at": "2026-12-07T07:37:50.764868+00:00",
+            "read_limit": 36,
+            "truncated": false,
+            "lines": [
+              1
+            ],
+            "matches": [
+              "quick start"
+            ],
+            "reasons": [
+              "includes setup or getting-started guidance"
+            ],
+            "score": 6,
+            "goal": "developer onboarding",
+            "state": "historical"
+          },
+          {
+            "id": "review_6b0a6a4d8d1d9f168066",
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-00.md",
+            "root": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes",
+            "digest": "88f759928ee5a838af8ab482f0163bc1fc70ac8d626b170118a14fd410fc5c06",
+            "reviewed_at": "2026-12-07T07:37:50.765027+00:00",
+            "read_limit": 33,
+            "truncated": false,
+            "lines": [
+              1
+            ],
+            "matches": [
+              "quick start"
+            ],
+            "reasons": [
+              "includes setup or getting-started guidance"
+            ],
+            "score": 4,
+            "goal": "developer onboarding",
+            "state": "historical"
+          },
+          {
+            "id": "review_17093f214bb52b96cf6b",
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-01.md",
+            "root": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes",
+            "digest": "88f759928ee5a838af8ab482f0163bc1fc70ac8d626b170118a14fd410fc5c06",
+            "reviewed_at": "2026-12-07T07:37:50.765134+00:00",
+            "read_limit": 33,
+            "truncated": false,
+            "lines": [
+              1
+            ],
+            "matches": [
+              "quick start"
+            ],
+            "reasons": [
+              "includes setup or getting-started guidance"
+            ],
+            "score": 4,
+            "goal": "developer onboarding",
+            "state": "historical"
+          },
+          {
+            "id": "review_42fa4712515ddebbf681",
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-02.md",
+            "root": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes",
+            "digest": "88f759928ee5a838af8ab482f0163bc1fc70ac8d626b170118a14fd410fc5c06",
+            "reviewed_at": "2026-12-07T07:37:50.765229+00:00",
+            "read_limit": 33,
+            "truncated": false,
+            "lines": [
+              1
+            ],
+            "matches": [
+              "quick start"
+            ],
+            "reasons": [
+              "includes setup or getting-started guidance"
+            ],
+            "score": 4,
+            "goal": "developer onboarding",
+            "state": "historical"
+          }
+        ],
+        "pending_question": null,
+        "pending_confirmation": null,
+        "workflow": {
+          "goal": "Which document best explains Searchify?",
+          "steps": [
+            "inspect_folder"
+          ],
+          "stage": 1,
+          "directory": null,
+          "state": "completed",
+          "remaining": [],
+          "updated_at": "2026-12-07T07:37:50.779534+00:00",
+          "goal_truncated": false
+        },
+        "suspended_workflow": null,
+        "last_local_sync_status": null,
+        "last_cloud_verification": null,
+        "authorized_scopes": [],
+        "focus_paths": [
+          "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/DEVELOPER_GUIDE.md"
+        ],
+        "updated_at": "2026-12-07T07:37:50.780266+00:00",
+        "restored": true,
+        "resolution": {
+          "kind": "none",
+          "folder": null,
+          "paths": [],
+          "evidence_ids": [],
+          "question": null
+        },
+        "deferred_request": null
+      }
+    },
+    {
+      "request": "Show me evidence.",
+      "event": "follow_up",
+      "runtime_cloud_freshness": null,
+      "persistent_context": {
+        "schema_version": 1,
+        "working_directory": null,
+        "active_folder": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes",
+        "registered_root": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes",
+        "last_intent": "follow-up:evidence",
+        "reference_source": "review",
+        "last_successful_operation": {
+          "name": "inspect_folder",
+          "folder": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes",
+          "completed_at": "2026-12-07T07:37:50.778636+00:00"
+        },
+        "last_recommended_file": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/DEVELOPER_GUIDE.md",
+        "selected_file": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/DEVELOPER_GUIDE.md",
+        "recent_search_results": [],
+        "ranked_documents": [
+          {
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/DEVELOPER_GUIDE.md",
+            "rank": 1,
+            "source": "content-review",
+            "observed_at": "2026-12-07T07:37:50.767019+00:00",
+            "evidence_id": "review_8ccef07d9b6287d08726",
+            "version_hash": "282a3adcf157d0bbe83342264e41296d03ba6c7632582343cf4945a01eae2119",
+            "version_kind": "review-prefix"
+          },
+          {
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/README.md",
+            "rank": 2,
+            "source": "content-review",
+            "observed_at": "2026-12-07T07:37:50.764868+00:00",
+            "evidence_id": "review_d88957fbd5284aae446c",
+            "version_hash": "13bbca7162c14aac7223d67b14a792f2472f2804330f5b80355c238fb50a0d91",
+            "version_kind": "review-prefix"
+          },
+          {
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-00.md",
+            "rank": 3,
+            "source": "content-review",
+            "observed_at": "2026-12-07T07:37:50.765027+00:00",
+            "evidence_id": "review_6b0a6a4d8d1d9f168066",
+            "version_hash": "88f759928ee5a838af8ab482f0163bc1fc70ac8d626b170118a14fd410fc5c06",
+            "version_kind": "review-prefix"
+          },
+          {
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-01.md",
+            "rank": 4,
+            "source": "content-review",
+            "observed_at": "2026-12-07T07:37:50.765134+00:00",
+            "evidence_id": "review_17093f214bb52b96cf6b",
+            "version_hash": "88f759928ee5a838af8ab482f0163bc1fc70ac8d626b170118a14fd410fc5c06",
+            "version_kind": "review-prefix"
+          },
+          {
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-02.md",
+            "rank": 5,
+            "source": "content-review",
+            "observed_at": "2026-12-07T07:37:50.765229+00:00",
+            "evidence_id": "review_42fa4712515ddebbf681",
+            "version_hash": "88f759928ee5a838af8ab482f0163bc1fc70ac8d626b170118a14fd410fc5c06",
+            "version_kind": "review-prefix"
+          }
+        ],
+        "reviewed_file_count": 25,
+        "evidence_references": [
+          {
+            "id": "review_8ccef07d9b6287d08726",
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/DEVELOPER_GUIDE.md",
+            "root": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes",
+            "digest": "282a3adcf157d0bbe83342264e41296d03ba6c7632582343cf4945a01eae2119",
+            "reviewed_at": "2026-12-07T07:37:50.767019+00:00",
+            "read_limit": 76,
+            "truncated": false,
+            "lines": [
+              1,
+              2,
+              3
+            ],
+            "matches": [
+              "developer guide",
+              "architecture",
+              "execution flow"
+            ],
+            "reasons": [
+              "introduces the project for readers",
+              "covers project structure or architecture",
+              "explains execution or data flow"
+            ],
+            "score": 26,
+            "goal": "developer onboarding",
+            "state": "historical"
+          },
+          {
+            "id": "review_d88957fbd5284aae446c",
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/README.md",
+            "root": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes",
+            "digest": "13bbca7162c14aac7223d67b14a792f2472f2804330f5b80355c238fb50a0d91",
+            "reviewed_at": "2026-12-07T07:37:50.764868+00:00",
+            "read_limit": 36,
+            "truncated": false,
+            "lines": [
+              1
+            ],
+            "matches": [
+              "quick start"
+            ],
+            "reasons": [
+              "includes setup or getting-started guidance"
+            ],
+            "score": 6,
+            "goal": "developer onboarding",
+            "state": "historical"
+          },
+          {
+            "id": "review_6b0a6a4d8d1d9f168066",
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-00.md",
+            "root": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes",
+            "digest": "88f759928ee5a838af8ab482f0163bc1fc70ac8d626b170118a14fd410fc5c06",
+            "reviewed_at": "2026-12-07T07:37:50.765027+00:00",
+            "read_limit": 33,
+            "truncated": false,
+            "lines": [
+              1
+            ],
+            "matches": [
+              "quick start"
+            ],
+            "reasons": [
+              "includes setup or getting-started guidance"
+            ],
+            "score": 4,
+            "goal": "developer onboarding",
+            "state": "historical"
+          },
+          {
+            "id": "review_17093f214bb52b96cf6b",
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-01.md",
+            "root": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes",
+            "digest": "88f759928ee5a838af8ab482f0163bc1fc70ac8d626b170118a14fd410fc5c06",
+            "reviewed_at": "2026-12-07T07:37:50.765134+00:00",
+            "read_limit": 33,
+            "truncated": false,
+            "lines": [
+              1
+            ],
+            "matches": [
+              "quick start"
+            ],
+            "reasons": [
+              "includes setup or getting-started guidance"
+            ],
+            "score": 4,
+            "goal": "developer onboarding",
+            "state": "historical"
+          },
+          {
+            "id": "review_42fa4712515ddebbf681",
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-02.md",
+            "root": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes",
+            "digest": "88f759928ee5a838af8ab482f0163bc1fc70ac8d626b170118a14fd410fc5c06",
+            "reviewed_at": "2026-12-07T07:37:50.765229+00:00",
+            "read_limit": 33,
+            "truncated": false,
+            "lines": [
+              1
+            ],
+            "matches": [
+              "quick start"
+            ],
+            "reasons": [
+              "includes setup or getting-started guidance"
+            ],
+            "score": 4,
+            "goal": "developer onboarding",
+            "state": "historical"
+          }
+        ],
+        "pending_question": null,
+        "pending_confirmation": null,
+        "workflow": {
+          "goal": "Which document best explains Searchify?",
+          "steps": [
+            "inspect_folder"
+          ],
+          "stage": 1,
+          "directory": null,
+          "state": "completed",
+          "remaining": [],
+          "updated_at": "2026-12-07T07:37:50.779534+00:00",
+          "goal_truncated": false
+        },
+        "suspended_workflow": null,
+        "last_local_sync_status": null,
+        "last_cloud_verification": null,
+        "authorized_scopes": [],
+        "focus_paths": [
+          "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/DEVELOPER_GUIDE.md"
+        ],
+        "updated_at": "2026-12-07T07:37:50.783229+00:00",
+        "restored": true,
+        "resolution": {
+          "kind": "none",
+          "folder": null,
+          "paths": [],
+          "evidence_ids": [],
+          "question": null
+        },
+        "deferred_request": null
+      }
+    },
+    {
+      "request": "What about the second-best document?",
+      "event": "follow_up",
+      "runtime_cloud_freshness": null,
+      "persistent_context": {
+        "schema_version": 1,
+        "working_directory": null,
+        "active_folder": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes",
+        "registered_root": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes",
+        "last_intent": "follow-up:evidence",
+        "reference_source": "review",
+        "last_successful_operation": {
+          "name": "inspect_folder",
+          "folder": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes",
+          "completed_at": "2026-12-07T07:37:50.778636+00:00"
+        },
+        "last_recommended_file": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/DEVELOPER_GUIDE.md",
+        "selected_file": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/README.md",
+        "recent_search_results": [],
+        "ranked_documents": [
+          {
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/DEVELOPER_GUIDE.md",
+            "rank": 1,
+            "source": "content-review",
+            "observed_at": "2026-12-07T07:37:50.767019+00:00",
+            "evidence_id": "review_8ccef07d9b6287d08726",
+            "version_hash": "282a3adcf157d0bbe83342264e41296d03ba6c7632582343cf4945a01eae2119",
+            "version_kind": "review-prefix"
+          },
+          {
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/README.md",
+            "rank": 2,
+            "source": "content-review",
+            "observed_at": "2026-12-07T07:37:50.764868+00:00",
+            "evidence_id": "review_d88957fbd5284aae446c",
+            "version_hash": "13bbca7162c14aac7223d67b14a792f2472f2804330f5b80355c238fb50a0d91",
+            "version_kind": "review-prefix"
+          },
+          {
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-00.md",
+            "rank": 3,
+            "source": "content-review",
+            "observed_at": "2026-12-07T07:37:50.765027+00:00",
+            "evidence_id": "review_6b0a6a4d8d1d9f168066",
+            "version_hash": "88f759928ee5a838af8ab482f0163bc1fc70ac8d626b170118a14fd410fc5c06",
+            "version_kind": "review-prefix"
+          },
+          {
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-01.md",
+            "rank": 4,
+            "source": "content-review",
+            "observed_at": "2026-12-07T07:37:50.765134+00:00",
+            "evidence_id": "review_17093f214bb52b96cf6b",
+            "version_hash": "88f759928ee5a838af8ab482f0163bc1fc70ac8d626b170118a14fd410fc5c06",
+            "version_kind": "review-prefix"
+          },
+          {
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-02.md",
+            "rank": 5,
+            "source": "content-review",
+            "observed_at": "2026-12-07T07:37:50.765229+00:00",
+            "evidence_id": "review_42fa4712515ddebbf681",
+            "version_hash": "88f759928ee5a838af8ab482f0163bc1fc70ac8d626b170118a14fd410fc5c06",
+            "version_kind": "review-prefix"
+          }
+        ],
+        "reviewed_file_count": 25,
+        "evidence_references": [
+          {
+            "id": "review_8ccef07d9b6287d08726",
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/DEVELOPER_GUIDE.md",
+            "root": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes",
+            "digest": "282a3adcf157d0bbe83342264e41296d03ba6c7632582343cf4945a01eae2119",
+            "reviewed_at": "2026-12-07T07:37:50.767019+00:00",
+            "read_limit": 76,
+            "truncated": false,
+            "lines": [
+              1,
+              2,
+              3
+            ],
+            "matches": [
+              "developer guide",
+              "architecture",
+              "execution flow"
+            ],
+            "reasons": [
+              "introduces the project for readers",
+              "covers project structure or architecture",
+              "explains execution or data flow"
+            ],
+            "score": 26,
+            "goal": "developer onboarding",
+            "state": "historical"
+          },
+          {
+            "id": "review_d88957fbd5284aae446c",
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/README.md",
+            "root": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes",
+            "digest": "13bbca7162c14aac7223d67b14a792f2472f2804330f5b80355c238fb50a0d91",
+            "reviewed_at": "2026-12-07T07:37:50.764868+00:00",
+            "read_limit": 36,
+            "truncated": false,
+            "lines": [
+              1
+            ],
+            "matches": [
+              "quick start"
+            ],
+            "reasons": [
+              "includes setup or getting-started guidance"
+            ],
+            "score": 6,
+            "goal": "developer onboarding",
+            "state": "historical"
+          },
+          {
+            "id": "review_6b0a6a4d8d1d9f168066",
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-00.md",
+            "root": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes",
+            "digest": "88f759928ee5a838af8ab482f0163bc1fc70ac8d626b170118a14fd410fc5c06",
+            "reviewed_at": "2026-12-07T07:37:50.765027+00:00",
+            "read_limit": 33,
+            "truncated": false,
+            "lines": [
+              1
+            ],
+            "matches": [
+              "quick start"
+            ],
+            "reasons": [
+              "includes setup or getting-started guidance"
+            ],
+            "score": 4,
+            "goal": "developer onboarding",
+            "state": "historical"
+          },
+          {
+            "id": "review_17093f214bb52b96cf6b",
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-01.md",
+            "root": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes",
+            "digest": "88f759928ee5a838af8ab482f0163bc1fc70ac8d626b170118a14fd410fc5c06",
+            "reviewed_at": "2026-12-07T07:37:50.765134+00:00",
+            "read_limit": 33,
+            "truncated": false,
+            "lines": [
+              1
+            ],
+            "matches": [
+              "quick start"
+            ],
+            "reasons": [
+              "includes setup or getting-started guidance"
+            ],
+            "score": 4,
+            "goal": "developer onboarding",
+            "state": "historical"
+          },
+          {
+            "id": "review_42fa4712515ddebbf681",
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-02.md",
+            "root": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes",
+            "digest": "88f759928ee5a838af8ab482f0163bc1fc70ac8d626b170118a14fd410fc5c06",
+            "reviewed_at": "2026-12-07T07:37:50.765229+00:00",
+            "read_limit": 33,
+            "truncated": false,
+            "lines": [
+              1
+            ],
+            "matches": [
+              "quick start"
+            ],
+            "reasons": [
+              "includes setup or getting-started guidance"
+            ],
+            "score": 4,
+            "goal": "developer onboarding",
+            "state": "historical"
+          }
+        ],
+        "pending_question": null,
+        "pending_confirmation": null,
+        "workflow": {
+          "goal": "Which document best explains Searchify?",
+          "steps": [
+            "inspect_folder"
+          ],
+          "stage": 1,
+          "directory": null,
+          "state": "completed",
+          "remaining": [],
+          "updated_at": "2026-12-07T07:37:50.779534+00:00",
+          "goal_truncated": false
+        },
+        "suspended_workflow": null,
+        "last_local_sync_status": null,
+        "last_cloud_verification": null,
+        "authorized_scopes": [],
+        "focus_paths": [
+          "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/DEVELOPER_GUIDE.md",
+          "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/README.md"
+        ],
+        "updated_at": "2026-12-07T07:37:50.786223+00:00",
+        "restored": true,
+        "resolution": {
+          "kind": "none",
+          "folder": null,
+          "paths": [],
+          "evidence_ids": [],
+          "question": null
+        },
+        "deferred_request": null
+      }
+    },
+    {
+      "event": "operation_completed",
+      "runtime_cloud_freshness": "live",
+      "persistent_context": {
+        "schema_version": 1,
+        "working_directory": null,
+        "active_folder": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes",
+        "registered_root": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes",
+        "last_intent": "combined_status",
+        "reference_source": "review",
+        "last_successful_operation": {
+          "name": "status",
+          "folder": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes",
+          "completed_at": "2026-12-07T07:37:50.832989+00:00"
+        },
+        "last_recommended_file": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/DEVELOPER_GUIDE.md",
+        "selected_file": null,
+        "recent_search_results": [],
+        "ranked_documents": [
+          {
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/DEVELOPER_GUIDE.md",
+            "rank": 1,
+            "source": "content-review",
+            "observed_at": "2026-12-07T07:37:50.767019+00:00",
+            "evidence_id": "review_8ccef07d9b6287d08726",
+            "version_hash": "282a3adcf157d0bbe83342264e41296d03ba6c7632582343cf4945a01eae2119",
+            "version_kind": "review-prefix"
+          },
+          {
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/README.md",
+            "rank": 2,
+            "source": "content-review",
+            "observed_at": "2026-12-07T07:37:50.764868+00:00",
+            "evidence_id": "review_d88957fbd5284aae446c",
+            "version_hash": "13bbca7162c14aac7223d67b14a792f2472f2804330f5b80355c238fb50a0d91",
+            "version_kind": "review-prefix"
+          },
+          {
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-00.md",
+            "rank": 3,
+            "source": "content-review",
+            "observed_at": "2026-12-07T07:37:50.765027+00:00",
+            "evidence_id": "review_6b0a6a4d8d1d9f168066",
+            "version_hash": "88f759928ee5a838af8ab482f0163bc1fc70ac8d626b170118a14fd410fc5c06",
+            "version_kind": "review-prefix"
+          },
+          {
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-01.md",
+            "rank": 4,
+            "source": "content-review",
+            "observed_at": "2026-12-07T07:37:50.765134+00:00",
+            "evidence_id": "review_17093f214bb52b96cf6b",
+            "version_hash": "88f759928ee5a838af8ab482f0163bc1fc70ac8d626b170118a14fd410fc5c06",
+            "version_kind": "review-prefix"
+          },
+          {
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-02.md",
+            "rank": 5,
+            "source": "content-review",
+            "observed_at": "2026-12-07T07:37:50.765229+00:00",
+            "evidence_id": "review_42fa4712515ddebbf681",
+            "version_hash": "88f759928ee5a838af8ab482f0163bc1fc70ac8d626b170118a14fd410fc5c06",
+            "version_kind": "review-prefix"
+          }
+        ],
+        "reviewed_file_count": 25,
+        "evidence_references": [
+          {
+            "id": "review_8ccef07d9b6287d08726",
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/DEVELOPER_GUIDE.md",
+            "root": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes",
+            "digest": "282a3adcf157d0bbe83342264e41296d03ba6c7632582343cf4945a01eae2119",
+            "reviewed_at": "2026-12-07T07:37:50.767019+00:00",
+            "read_limit": 76,
+            "truncated": false,
+            "lines": [
+              1,
+              2,
+              3
+            ],
+            "matches": [
+              "developer guide",
+              "architecture",
+              "execution flow"
+            ],
+            "reasons": [
+              "introduces the project for readers",
+              "covers project structure or architecture",
+              "explains execution or data flow"
+            ],
+            "score": 26,
+            "goal": "developer onboarding",
+            "state": "historical"
+          },
+          {
+            "id": "review_d88957fbd5284aae446c",
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/README.md",
+            "root": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes",
+            "digest": "13bbca7162c14aac7223d67b14a792f2472f2804330f5b80355c238fb50a0d91",
+            "reviewed_at": "2026-12-07T07:37:50.764868+00:00",
+            "read_limit": 36,
+            "truncated": false,
+            "lines": [
+              1
+            ],
+            "matches": [
+              "quick start"
+            ],
+            "reasons": [
+              "includes setup or getting-started guidance"
+            ],
+            "score": 6,
+            "goal": "developer onboarding",
+            "state": "historical"
+          },
+          {
+            "id": "review_6b0a6a4d8d1d9f168066",
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-00.md",
+            "root": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes",
+            "digest": "88f759928ee5a838af8ab482f0163bc1fc70ac8d626b170118a14fd410fc5c06",
+            "reviewed_at": "2026-12-07T07:37:50.765027+00:00",
+            "read_limit": 33,
+            "truncated": false,
+            "lines": [
+              1
+            ],
+            "matches": [
+              "quick start"
+            ],
+            "reasons": [
+              "includes setup or getting-started guidance"
+            ],
+            "score": 4,
+            "goal": "developer onboarding",
+            "state": "historical"
+          },
+          {
+            "id": "review_17093f214bb52b96cf6b",
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-01.md",
+            "root": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes",
+            "digest": "88f759928ee5a838af8ab482f0163bc1fc70ac8d626b170118a14fd410fc5c06",
+            "reviewed_at": "2026-12-07T07:37:50.765134+00:00",
+            "read_limit": 33,
+            "truncated": false,
+            "lines": [
+              1
+            ],
+            "matches": [
+              "quick start"
+            ],
+            "reasons": [
+              "includes setup or getting-started guidance"
+            ],
+            "score": 4,
+            "goal": "developer onboarding",
+            "state": "historical"
+          },
+          {
+            "id": "review_42fa4712515ddebbf681",
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-02.md",
+            "root": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes",
+            "digest": "88f759928ee5a838af8ab482f0163bc1fc70ac8d626b170118a14fd410fc5c06",
+            "reviewed_at": "2026-12-07T07:37:50.765229+00:00",
+            "read_limit": 33,
+            "truncated": false,
+            "lines": [
+              1
+            ],
+            "matches": [
+              "quick start"
+            ],
+            "reasons": [
+              "includes setup or getting-started guidance"
+            ],
+            "score": 4,
+            "goal": "developer onboarding",
+            "state": "historical"
+          }
+        ],
+        "pending_question": null,
+        "pending_confirmation": null,
+        "workflow": {
+          "goal": "Are those files synced to the cloud?",
+          "steps": [
+            "status"
+          ],
+          "stage": 1,
+          "directory": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes",
+          "state": "paused",
+          "remaining": [
+            "status"
+          ],
+          "updated_at": "2026-12-07T07:37:50.817070+00:00",
+          "goal_truncated": false
+        },
+        "suspended_workflow": null,
+        "last_local_sync_status": {
+          "folder": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes",
+          "observed_at": "2026-12-07T07:37:50.833034+00:00",
+          "freshness": "historical",
+          "available": true,
+          "indexed": 26,
+          "completed": 0,
+          "pending": 26,
+          "processing": null,
+          "skipped": null,
+          "failed": 0,
+          "cloud_records": null,
+          "verified_files": null,
+          "files": [
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/README.md",
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/DEVELOPER_GUIDE.md",
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-00.md",
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-01.md",
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-02.md",
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-03.md",
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-04.md",
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-05.md",
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-06.md",
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-07.md",
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-08.md",
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-09.md",
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-10.md",
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-11.md",
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-12.md",
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-13.md",
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-14.md",
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-15.md",
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-16.md",
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-17.md"
+          ],
+          "verification_state": "recorded"
+        },
+        "last_cloud_verification": {
+          "folder": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes",
+          "observed_at": "2026-12-07T07:37:50.728330+00:00",
+          "freshness": "historical",
+          "available": true,
+          "indexed": null,
+          "completed": null,
+          "pending": null,
+          "processing": null,
+          "skipped": null,
+          "failed": null,
+          "cloud_records": 0,
+          "verified_files": 0,
+          "files": [],
+          "verification_state": "live observation"
+        },
+        "authorized_scopes": [],
+        "focus_paths": [
+          "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/DEVELOPER_GUIDE.md",
+          "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/README.md"
+        ],
+        "updated_at": "2026-12-07T07:37:50.832991+00:00",
+        "restored": true,
+        "resolution": {
+          "kind": "none",
+          "folder": null,
+          "paths": [],
+          "evidence_ids": [],
+          "question": null
+        },
+        "deferred_request": null
+      }
+    },
+    {
+      "request": "How long would the remaining files take?",
+      "event": "follow_up",
+      "runtime_cloud_freshness": "cached",
+      "persistent_context": {
+        "schema_version": 1,
+        "working_directory": null,
+        "active_folder": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes",
+        "registered_root": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes",
+        "last_intent": "estimate_sync",
+        "reference_source": "review",
+        "last_successful_operation": {
+          "name": "status",
+          "folder": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes",
+          "completed_at": "2026-12-07T07:37:50.832989+00:00"
+        },
+        "last_recommended_file": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/DEVELOPER_GUIDE.md",
+        "selected_file": null,
+        "recent_search_results": [],
+        "ranked_documents": [
+          {
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/DEVELOPER_GUIDE.md",
+            "rank": 1,
+            "source": "content-review",
+            "observed_at": "2026-12-07T07:37:50.767019+00:00",
+            "evidence_id": "review_8ccef07d9b6287d08726",
+            "version_hash": "282a3adcf157d0bbe83342264e41296d03ba6c7632582343cf4945a01eae2119",
+            "version_kind": "review-prefix"
+          },
+          {
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/README.md",
+            "rank": 2,
+            "source": "content-review",
+            "observed_at": "2026-12-07T07:37:50.764868+00:00",
+            "evidence_id": "review_d88957fbd5284aae446c",
+            "version_hash": "13bbca7162c14aac7223d67b14a792f2472f2804330f5b80355c238fb50a0d91",
+            "version_kind": "review-prefix"
+          },
+          {
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-00.md",
+            "rank": 3,
+            "source": "content-review",
+            "observed_at": "2026-12-07T07:37:50.765027+00:00",
+            "evidence_id": "review_6b0a6a4d8d1d9f168066",
+            "version_hash": "88f759928ee5a838af8ab482f0163bc1fc70ac8d626b170118a14fd410fc5c06",
+            "version_kind": "review-prefix"
+          },
+          {
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-01.md",
+            "rank": 4,
+            "source": "content-review",
+            "observed_at": "2026-12-07T07:37:50.765134+00:00",
+            "evidence_id": "review_17093f214bb52b96cf6b",
+            "version_hash": "88f759928ee5a838af8ab482f0163bc1fc70ac8d626b170118a14fd410fc5c06",
+            "version_kind": "review-prefix"
+          },
+          {
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-02.md",
+            "rank": 5,
+            "source": "content-review",
+            "observed_at": "2026-12-07T07:37:50.765229+00:00",
+            "evidence_id": "review_42fa4712515ddebbf681",
+            "version_hash": "88f759928ee5a838af8ab482f0163bc1fc70ac8d626b170118a14fd410fc5c06",
+            "version_kind": "review-prefix"
+          }
+        ],
+        "reviewed_file_count": 25,
+        "evidence_references": [
+          {
+            "id": "review_8ccef07d9b6287d08726",
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/DEVELOPER_GUIDE.md",
+            "root": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes",
+            "digest": "282a3adcf157d0bbe83342264e41296d03ba6c7632582343cf4945a01eae2119",
+            "reviewed_at": "2026-12-07T07:37:50.767019+00:00",
+            "read_limit": 76,
+            "truncated": false,
+            "lines": [
+              1,
+              2,
+              3
+            ],
+            "matches": [
+              "developer guide",
+              "architecture",
+              "execution flow"
+            ],
+            "reasons": [
+              "introduces the project for readers",
+              "covers project structure or architecture",
+              "explains execution or data flow"
+            ],
+            "score": 26,
+            "goal": "developer onboarding",
+            "state": "historical"
+          },
+          {
+            "id": "review_d88957fbd5284aae446c",
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/README.md",
+            "root": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes",
+            "digest": "13bbca7162c14aac7223d67b14a792f2472f2804330f5b80355c238fb50a0d91",
+            "reviewed_at": "2026-12-07T07:37:50.764868+00:00",
+            "read_limit": 36,
+            "truncated": false,
+            "lines": [
+              1
+            ],
+            "matches": [
+              "quick start"
+            ],
+            "reasons": [
+              "includes setup or getting-started guidance"
+            ],
+            "score": 6,
+            "goal": "developer onboarding",
+            "state": "historical"
+          },
+          {
+            "id": "review_6b0a6a4d8d1d9f168066",
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-00.md",
+            "root": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes",
+            "digest": "88f759928ee5a838af8ab482f0163bc1fc70ac8d626b170118a14fd410fc5c06",
+            "reviewed_at": "2026-12-07T07:37:50.765027+00:00",
+            "read_limit": 33,
+            "truncated": false,
+            "lines": [
+              1
+            ],
+            "matches": [
+              "quick start"
+            ],
+            "reasons": [
+              "includes setup or getting-started guidance"
+            ],
+            "score": 4,
+            "goal": "developer onboarding",
+            "state": "historical"
+          },
+          {
+            "id": "review_17093f214bb52b96cf6b",
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-01.md",
+            "root": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes",
+            "digest": "88f759928ee5a838af8ab482f0163bc1fc70ac8d626b170118a14fd410fc5c06",
+            "reviewed_at": "2026-12-07T07:37:50.765134+00:00",
+            "read_limit": 33,
+            "truncated": false,
+            "lines": [
+              1
+            ],
+            "matches": [
+              "quick start"
+            ],
+            "reasons": [
+              "includes setup or getting-started guidance"
+            ],
+            "score": 4,
+            "goal": "developer onboarding",
+            "state": "historical"
+          },
+          {
+            "id": "review_42fa4712515ddebbf681",
+            "path": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-02.md",
+            "root": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes",
+            "digest": "88f759928ee5a838af8ab482f0163bc1fc70ac8d626b170118a14fd410fc5c06",
+            "reviewed_at": "2026-12-07T07:37:50.765229+00:00",
+            "read_limit": 33,
+            "truncated": false,
+            "lines": [
+              1
+            ],
+            "matches": [
+              "quick start"
+            ],
+            "reasons": [
+              "includes setup or getting-started guidance"
+            ],
+            "score": 4,
+            "goal": "developer onboarding",
+            "state": "historical"
+          }
+        ],
+        "pending_question": null,
+        "pending_confirmation": null,
+        "workflow": {
+          "goal": "Are those files synced to the cloud?",
+          "steps": [
+            "status"
+          ],
+          "stage": 1,
+          "directory": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes",
+          "state": "completed",
+          "remaining": [],
+          "updated_at": "2026-12-07T07:37:50.833496+00:00",
+          "goal_truncated": false
+        },
+        "suspended_workflow": null,
+        "last_local_sync_status": {
+          "folder": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes",
+          "observed_at": "2026-12-07T07:37:50.833034+00:00",
+          "freshness": "historical",
+          "available": true,
+          "indexed": 26,
+          "completed": 0,
+          "pending": 26,
+          "processing": null,
+          "skipped": null,
+          "failed": 0,
+          "cloud_records": null,
+          "verified_files": null,
+          "files": [
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/README.md",
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/DEVELOPER_GUIDE.md",
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-00.md",
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-01.md",
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-02.md",
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-03.md",
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-04.md",
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-05.md",
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-06.md",
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-07.md",
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-08.md",
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-09.md",
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-10.md",
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-11.md",
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-12.md",
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-13.md",
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-14.md",
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-15.md",
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-16.md",
+            "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/candidate-17.md"
+          ],
+          "verification_state": "recorded"
+        },
+        "last_cloud_verification": {
+          "folder": "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes",
+          "observed_at": "2026-12-07T07:37:50.728330+00:00",
+          "freshness": "historical",
+          "available": true,
+          "indexed": null,
+          "completed": null,
+          "pending": null,
+          "processing": null,
+          "skipped": null,
+          "failed": null,
+          "cloud_records": 0,
+          "verified_files": 0,
+          "files": [],
+          "verification_state": "live observation"
+        },
+        "authorized_scopes": [],
+        "focus_paths": [
+          "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/docs/DEVELOPER_GUIDE.md",
+          "/private/var/folders/cg/20ms0zw92lv45408s36cwknr0000gn/T/tmpzt3fz9t6/my notes/README.md"
+        ],
+        "updated_at": "2026-12-07T07:37:50.833897+00:00",
+        "restored": true,
+        "resolution": {
+          "kind": "none",
+          "folder": null,
+          "paths": [],
+          "evidence_ids": [],
+          "question": null
+        },
+        "deferred_request": null
+      }
+    }
+  ]
+}

@@ -46,7 +46,7 @@ Standalone-only options:
 
 ## inspect_folder
 
-`searchify inspect [-h] [--limit LIMIT] [--directories-only] [directory]`
+`searchify inspect [-h] [--read-contents] [--limit LIMIT] [--documentation] [--directories-only] [directory]`
 
 Show immediate file/directory names and sizes, with conventional starting-file hints. No contents are read.
 
@@ -54,16 +54,18 @@ Assistant arguments:
 - `directory`: str; required=False; default=.; choices=[].
 - `limit`: int; required=False; default=30; choices=[].
 - `directories_only`: bool; required=False; default=False; choices=[]. List immediate subfolders only; never open them or read file contents
+- `documentation`: bool; required=False; default=False; choices=[]. Find documentation filenames at the root and within docs/documentation folders (up to 3 levels); no content reads
+- `read_contents`: bool; required=False; default=False; choices=[]. Choose candidate files/folders interactively, then approve a bounded local text review; no upload
 
 Verified explanation facts:
 - The folder overview supports one level only; a recursive overview is not currently available.
 - You can choose a particular subfolder for another approved overview of its immediate contents.
 
-Effects: {'reads': 'metadata/derived records', 'writes': 'none', 'deletes': 'none', 'modifies_original_files': False}
+Effects: {'reads': 'metadata by default; bounded eligible local text with read_contents=true after scope selection and approval', 'writes': 'none', 'deletes': 'none', 'modifies_original_files': False}
 
 Prerequisites: An existing permitted folder.
 
-Limitations: Immediate entries only, display limit and scan cap; no recursion or content reads; directories_only lists immediate subfolders. No native file-type filter. Post-filter observed results only.
+Limitations: Default immediate entries only; directories_only lists subfolders. documentation=true finds root documentation names and files inside docs/doc/documentation up to 3 levels, capped at 2000 entries; names only by default. read_contents=true opens interactive choices (all bounded candidates, particular folders/files, or no reading), then a separate approval for local text review (80 files, 32 KiB/file, 512 KiB total); excludes PDFs and binary content.
 
 Examples: Show files in this folder. / Can u find python files here?
 
@@ -92,23 +94,31 @@ Standalone-only options:
 
 ## status
 
-`searchify status [-h] [--offline] [--scan] [--no-scan] [--directory DIRECTORY] [--recorded]`
+`searchify status [-h] [--live | --offline] [--scan] [--no-scan] [--directory DIRECTORY] [--recorded] [--files]`
 
-Inspect workspace metadata; optional checks follow the displayed flags.
+Read recorded local progress or explicitly verify live cloud metadata without modifying files or synchronized records.
 
 Assistant arguments:
+- `live`: bool; required=False; default=False; choices=[]. Read owner-scoped cloud metadata; requires --directory. A terminal can offer separately consented sign-in; never scans or syncs files
+- `files`: bool; required=False; default=False; choices=[]. List per-file local state and live cloud reconciliation; requires --live
 - `offline`: bool; required=False; default=True; choices=[]. Skip provider connectivity probes
 - `scan`: bool; required=False; default=False; choices=[]. Scan registered filenames and metadata (default); never extract contents Use indexed metadata without searching for new files
-- `directory`: str; required=False; default=None; choices=[]. Read recorded sync progress for this folder and indexed descendants; no source scan or online verification
+- `directory`: str; required=False; default=None; choices=[]. Folder scope for recorded progress or an explicit --live cloud check
 - `recorded`: bool; required=False; default=False; choices=[]. Read local processing history only; never scan source files or check online services
 
-Effects: {'reads': 'workspace metadata; optional directory scan and service probes', 'writes': 'none', 'deletes': 'none', 'modifies_original_files': False}
+Verified explanation facts:
+- Recorded status reads local processing history. Live status separately checks visible owner-scoped cloud file, summary and embedding metadata; neither operation uploads original files.
+- Files, summary rows, embedding rows and processing attempts are different units. Historical completion can differ from current cloud presence because records changed, access is restricted, processing is concurrent, or the local inventory is stale.
+- A child folder can be covered by a registered parent without a separate registration. Nested registered roots retain separate sync ownership.
+- Live verification requires a network connection and an existing valid cached cloud session. It never substitutes offline counts. In a terminal it can offer one consented session refresh/sign-in and retry; non-interactive checks never authenticate.
+
+Effects: {'reads': 'workspace metadata; explicit live owner-scoped cloud metadata/cached session, or optional health scan/probes', 'writes': 'authentication session and target-bound keyring only after separate consent; no file/index/summary/vector writes', 'deletes': 'none', 'modifies_original_files': False}
 
 Prerequisites: See current workspace state.
 
-Limitations: With directory: recorded local counts under that folder, including indexed descendants; no source scan, live database verification or separate generated/uploaded count. With recorded and no directory: all registered local history. Otherwise: existing workspace health behavior.
+Limitations: With directory/recorded: historical local counts, never a live cloud claim. With live=true and a directory: read-only owner-scoped cloud metadata comparison using an existing unexpired cached session; requires offline=false, recorded=false, scan=false. Source text, summary bodies and vector values are never read. Interactive authentication recovery is offered only after separate consent; non-interactive runs never prompt or refresh. Bounded paginated reads are not an atomic snapshot. Otherwise: existing workspace health behavior.
 
-Examples: Check indexing status.
+Examples: Check indexing status. / Check the live cloud database for this folder.
 
 Standalone-only options:
 
@@ -134,11 +144,12 @@ Standalone-only options:
 
 ## sync
 
-`searchify sync [-h] [--batch-size BATCH_SIZE] [--dry-run] [--retry-failed] [--retry-permanent] [--verbose]`
+`searchify sync [-h] [--batch-size BATCH_SIZE] [--directory DIRECTORY] [--dry-run] [--retry-failed] [--retry-permanent] [--verbose]`
 
 Scan registered folders, process eligible changes, and sync derived metadata and descriptions.
 
 Assistant arguments:
+- `directory`: str; required=False; default=None; choices=[]. Sync one registered root only; nested registered roots keep separate ownership
 - `dry_run`: bool; required=False; default=False; choices=[]. Preview local changes without modifying data or calling AI/cloud services
 - `retry_failed`: bool; required=False; default=False; choices=[]. Retry eligible failed files unless their recorded error is known to be nonretryable; interrupted work resumes automatically
 - `retry_permanent`: bool; required=False; default=False; choices=[]. With --retry-failed, explicitly retry known nonretryable errors after fixing their configuration or cause
@@ -151,7 +162,7 @@ Effects: {'reads': 'eligible source bytes', 'writes': 'derived local/remote reco
 
 Prerequisites: Registered roots and configured Supabase; local Ollama for processing/semantic search.
 
-Limitations: Processes eligible descendant files under include/exclude rules for ALL registered roots. Non-preview sync uses AI and persists derived metadata remotely; it is not a recursive folder paragraph. Assistant forces AI local even if global cloud opt-in exists.
+Limitations: Processes eligible descendants for ALL registered roots by default, or one exact registered directory when directory is supplied. Nested roots remain separate. Non-preview sync uses AI and persists derived metadata remotely; it is not a recursive folder paragraph. Assistant forces AI local even if global cloud opt-in exists.
 
 Examples: Preview a sync.
 
@@ -343,11 +354,12 @@ Standalone-only options: max_files, backup_path
 
 ## search
 
-`searchify search [-h] [--details] [--limit LIMIT] [--semantic] query`
+`searchify search [-h] [--details] [--directory DIRECTORY] [--limit LIMIT] [--semantic] query`
 
 Find matching filenames, or search synced descriptions by meaning.
 
 Assistant arguments:
+- `directory`: str; required=False; default=None; choices=[]. Restrict eligible indexed results to this folder and descendants
 - `query`: str; required=True; default=None; choices=[]. Search query (quote queries containing spaces)
 - `semantic`: bool; required=False; default=False; choices=[]. Use existing local embeddings and summary similarity search
 - `limit`: int; required=False; default=10; choices=[]. Maximum number of results
@@ -357,7 +369,7 @@ Effects: {'reads': 'metadata/derived records', 'writes': 'none', 'deletes': 'non
 
 Prerequisites: Existing index; semantic mode additionally needs synced summaries, local embeddings and Supabase.
 
-Limitations: ALL eligible registered roots; filename substring tokens by default, synced summaries with semantic=true. No folder/date/extension filter flags; do not invent them.
+Limitations: Eligible registered roots, restricted to directory and descendants when directory is supplied; filename substrings by default, saved descriptions with semantic=true. Semantic directory filtering applies to the returned candidate set and can miss in-scope matches. No date/extension flags.
 
 Examples: Find invoice files. / Search synced descriptions for billing logic.
 

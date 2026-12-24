@@ -30,7 +30,7 @@ import shlex
 import sys
 from pathlib import Path
 
-from searchify.cli.output import is_interactive, line, literal
+from searchify.cli.output import is_interactive, line, literal, prompt
 from searchify.cli.workspace import local_paths
 from searchify.core.file_registry import FileRegistry
 from searchify.core.scanner import DirectoryRules
@@ -224,7 +224,7 @@ def remove(args):
     line(literal(row["path"]))
     if not args.yes:
         try:
-            confirmed = input("Type unregister to confirm: ").strip() == "unregister"
+            confirmed = prompt("Type unregister to confirm: ").strip() == "unregister"
         except EOFError:
             confirmed = False
         if not confirmed:

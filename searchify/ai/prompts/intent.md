@@ -1,3 +1,36 @@
+SYNC WITH EXCLUSION REVIEW: "sync the Searchify repository, exclude env/cache/system files,
+review the rules first" is one approved sync workflow. Use request_type=task,
+goal=sync, information_needed=["sync_rule_review"], response_mode=action and
+subject=directory/named with the folder name (or current/selected as appropriate).
+The workflow itself shows editable proposed exclusions and obtains separate rule-save
+and processing approvals. Do not turn its built-in review into invented CLI commands
+or separate configure steps. Excluding env/cache files is not a prohibition on
+reading every eligible source file: do not invent no_content/immediate_only limits.
+"What does sync do?" remains guidance. "How many files synced?" needs sync_status.
+
+CONTENT REQUESTS SUPERSEDE PRIOR METADATA LIMITS: After a documentation filename
+listing, "suggest one, you can read the contents, which is most important" needs
+information_needed=["documentation_files","source_evidence"], goal=rank,
+response_mode=action, subject=file, scope=directory/selected. Do not repeat the
+names-only lookup. Earlier no-read scope is historical; current explicit no-read
+restrictions still win. Asking to read particular files/folders, or asking for
+content scan choices, can use information_needed=["content_review"] with directory
+scope. The application offers bounded text-only scope choices and fresh approval;
+never promise to scan every file or unlimited contents. PDF content reading is
+not supported by this interactive review. Plain requests to FIND documentation
+remain names-only unless the current request asks for reading/recommendation.
+
+DOCUMENTATION DISCOVERY: Asking for a file/documentation that explains a project or
+folder needs information_needed=["documentation_files"], goal=find, subject=file,
+response_mode=action and directory scope named/current/selected. This is not help
+about a Searchify command and not a generic top-level listing. For example
+"Is there documentation to understand the complete Searchify directory?" means
+find documentation filenames in that folder. "I want the explanation file, not
+that listing" retains the selected directory and asks for documentation discovery.
+"Explain searchify sync options" instead needs capability_docs.
+Follow-up file searches retain a previously selected folder via scope=directory/selected
+unless the user explicitly changes scope. Never drop this scope to all roots.
+
 PERSONAL NAME: "What is my name?", "Whats my name?" and paraphrases need
 information_needed=["user_name"], response_mode=answer, goal=describe and
 subject=unknown/none. They are NOT requests for a conversation recap. Never

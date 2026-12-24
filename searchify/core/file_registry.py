@@ -39,18 +39,16 @@ class RegistryBusy(RuntimeError):
 
 
 class FileRegistry:
-    """
-    Local SQLite registry for file metadata and sync state.
+    """Manage local file inventory, scanning rules and synchronization journal.
 
-    The registry maintains two primary tables:
-    - `files`: Metadata for each scanned file (path, size, mtime, sha256)
-    - `sync_state`: Per-file processing state (status, remote_id, errors, claims)
-    - `directory_rules`: Per-directory scanning configuration
-    - `directories`: Registered root directories
+    files describes indexed paths; sync_state records processing status and
+    cached fingerprints. Their duplicated hashes have separate update paths,
+    so callers must not assume an atomic local/remote snapshot. No source-text
+    or embedding column is exposed by this registry.
 
-    All operations are thread-safe within a process. Cross-process
-    serialization is provided by the `lock()` context manager using
-    kernel-enforced fcntl locks.
+    Each operation owns its SQLite connection. Read connections use mode=ro;
+    multi-operation workflows require an explicit workspace lock. Merely using
+    this class does not serialize a complete scan or Supabase transaction.
     """
 
     def __init__(self, db_path):
@@ -64,15 +62,19 @@ class FileRegistry:
 
     @contextmanager
     def connection(self, write=False):
-        """
-        Context manager for database connections.
+        """Yield a connection with transaction and close lifetimes owned here.
 
         Args:
-            write: If True, open read-write connection with foreign keys and secure delete.
-                   If False, open read-only URI connection for safe concurrent reads.
+            write: Create/open writable storage with foreign keys and secure_delete
+                when True; otherwise open an existing database via mode=ro.
 
         Yields:
-            sqlite3.Connection with row_factory set to sqlite3.Row
+            A sqlite3 connection whose rows support column-name access. Successful
+            writes commit and exceptions roll back before the connection closes.
+
+        Read-only mode prevents accidental writes, but does not make an entire
+        scan a consistent snapshot. secure_delete is not an encrypted-storage or
+        backup-erasure guarantee.
         """
         if write:
             self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -80,7 +82,8 @@ class FileRegistry:
             conn.execute("PRAGMA foreign_keys=ON")
             conn.execute("PRAGMA secure_delete=ON")
         else:
-            # Read-only URI connection allows concurrent readers without locking
+            # Read-only mode prevents accidental initialization/writes; SQLite still
+            # applies its normal read locking and snapshot rules.
             conn = sqlite3.connect(self.path.as_uri() + "?mode=ro", uri=True)
         conn.row_factory = sqlite3.Row
         with closing(conn), conn:
@@ -151,21 +154,18 @@ class FileRegistry:
 
     @contextmanager
     def lock(self):
-        """
-        Acquire exclusive workspace lock using fcntl flock.
+        """Acquire the advisory workspace lock without waiting for another owner.
 
-        This lock prevents multiple Searchify processes from concurrently
-        modifying the registry or processing files. The lock is automatically
-        released when the context exits, or if the process crashes (kernel
-        releases the lock on file descriptor close).
-
-        Uses a separate lock file (.sync.lock) adjacent to the database.
+        Coordinating callers must enter this context around multi-step processing;
+        ordinary registry methods do not acquire it automatically. The adjacent
+        <database>.sync.lock file can remain after exit: ownership is the kernel
+        lock, not the file's existence, so deleting it is not safe recovery.
 
         Yields:
-            None
+            None while this process holds the lock.
 
         Raises:
-            RegistryBusy: If another process holds the lock (non-blocking)
+            RegistryBusy: Another cooperating process already owns the lock.
         """
         self.path.parent.mkdir(parents=True, exist_ok=True)
         # Kernel releases the lock on interruption/crash. No stale lock deletion.
@@ -342,14 +342,16 @@ class FileRegistry:
         return True
 
     def refresh(self, entries):
-        """
-        Update file metadata table with scan results.
-
-        Updates the `files` table with new/changed file metadata.
-        Skips synthetic entries, deleted files, and internal metadata.
+        """Upsert inventory metadata for scanned, nonsynthetic file entries.
 
         Args:
-            entries: List of file entry dicts from Scanner.scan()
+            entries: Scanner dictionaries containing identity, size, timestamps,
+                eligibility and an optional extracted-text content hash.
+
+        Writes files rows, skipping unchanged matching hashes/root IDs. Deleted
+        entries are not removed here, sync_state is updated separately, and the
+        existing last_seen_scan column is not populated by this path. Caller-owned
+        workflows determine how missing files become unavailable.
         """
         previous = self.metadata()
         with self.connection(True) as conn:
@@ -388,25 +390,26 @@ class FileRegistry:
                 )
 
     def save_state(self, entry, status, error=None, **updates):
-        """
-        Save or update synchronization state for a file.
-
-        This is the primary method for tracking file processing state through
-        the sync pipeline. It preserves existing values for fields not explicitly
-        updated, allowing incremental state transitions.
+        """Upsert one path's processing journal without writing source contents.
 
         Args:
-            entry: File entry dict (must contain 'path', 'root_id')
-            status: Processing status ('pending', 'processing', 'completed', 'failed', 'stale', 'skipped')
-            error: Optional error dict (will be JSON serialized)
-            **updates: Additional fields to update (remote_id, summary_model, embedding_model,
-                      summary_version, claim_timestamp, claim_owner)
+            entry: Scanner-style identity with path, root_id and cached fingerprint.
+            status: Processing label, including pending/completed/failed/unavailable.
+            error: Optional structured error; callers must supply sanitized details.
+            **updates: Remote ID, model/version provenance and claim fields. Omitted
+                provenance fields retain their current stored values.
+
+        Writes sync_state in its own transaction. This is persistent working state,
+        not an append-only history or a time-expiring cache; it is not atomic with
+        changes in files or Supabase.
         """
         with self.connection() as conn:
             found = conn.execute(
                 "SELECT * FROM sync_state WHERE path=?", (entry["path"],)
             ).fetchone()
             current = dict(found) if found else {}
+        # Preserve provenance on partial status transitions. The read and upsert
+        # use separate transactions; callers own multi-step synchronization.
         values = {
             key: current.get(key)
             for key in (

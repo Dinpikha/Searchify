@@ -6,6 +6,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from searchify.cli.output import heading, is_interactive, line
+from searchify.cli.output import prompt as read_prompt
 
 GUIDES = {
     "setup": (
@@ -65,7 +66,7 @@ GUIDES = {
 
 def _confirm(prompt, default=False):
     while True:
-        answer = input(prompt).strip().lower()
+        answer = read_prompt(prompt).strip().lower()
         if not answer:
             return default
         if answer in ("y", "yes"):
@@ -97,7 +98,7 @@ def run(args):
     heading("LET’S ADD A FOLDER")
     line("You choose the folder. No indexing or sync starts during this walkthrough.")
     try:
-        raw = input("Folder path (Enter to cancel): ").strip()
+        raw = read_prompt("Folder path (Enter to cancel): ").strip()
         if not raw:
             line("Cancelled. You can return with searchify getting-started.")
             return 0

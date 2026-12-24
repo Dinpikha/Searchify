@@ -19,6 +19,7 @@ from searchify.cli.actions import (
 
 
 def _unique_object(pairs):
+    """Reject duplicate JSON keys so an ambiguous model response cannot override validated fields."""
     result = {}
     for key, value in pairs:
         if key in result:
@@ -31,6 +32,7 @@ OPERATION_WORDS = r"\b(register|add|index|search|find|inspect|sync|summarize|rev
 
 
 def _sequence_source(request, context):
+    """Resolve short continuation text against the current pending request before splitting steps."""
     pending = context.get("conversation", {}).get("pending_clarification") or {}
     reply = request.strip(" \"'").casefold()
     path_reply = reply.startswith(("/", "~/", "./", "../")) or reply in (
@@ -43,12 +45,14 @@ def _sequence_source(request, context):
 
 
 def _mask_literals(text):
+    """Protect quoted terms and paths from sequence splitting and spelling suggestions."""
     literals = {}
     prefix = "__searchify_literal_"
     while prefix in text:
         prefix += "_"
 
     def save(match):
+        """Replace one literal with a stable placeholder while preserving its exact original text."""
         key = prefix + str(len(literals)) + "__"
         literals[key] = match[0]
         return key
@@ -70,6 +74,7 @@ def sequence_requested(request, context):
 
 
 def sequence_clauses(request, context):
+    """Split explicit sequential requests while restoring protected literal arguments."""
     text, literals = _mask_literals(_sequence_source(request, context))
     parts = re.split(
         r"\b(?:then|followed by|afterwards|after that|and)\b|;|,\s+",
@@ -95,6 +100,7 @@ def sequence_clauses(request, context):
 
 
 def requested_step_count(request, context):
+    """Bound a sequence to the number of operations the user actually requested."""
     if not sequence_requested(request, context):
         return None
     count = max(1, len(sequence_clauses(request, context)))
@@ -143,10 +149,50 @@ def language_hint(request, capabilities):
 
 
 class CommandPlanner:
-    def __init__(self, client=None):
+    """Interpret a turn and propose only registered operations through local Ollama.
+
+    Known semantic needs can be answered/planned deterministically; other
+    commands use the closed capability schema. This class neither reads source
+    files nor executes actions. A valid schema does not guarantee correct intent,
+    so session validation, scope review and user approval remain mandatory.
+    """
+
+    def __init__(self, client=None, router_client=None):
+        """Initialize separate local router and planner transports.
+
+        router_client can be injected independently. Supplying only client keeps
+        legacy single-client integrations working without adding a routing call.
+        Normal CLI construction uses qwen2.5:0.5b for coarse routing and the
+        configured command model for detailed interpretation and arguments.
+        """
         self.client = client if client is not None else RoleClient("command-planning")
+        # Preserve single-client injection for existing deterministic integrations.
+        self.separate_router = client is None or router_client is not None
+        self.last_trace = ()
+        self.router_client = (
+            router_client
+            if router_client is not None
+            else (client if client is not None else RoleClient("routing"))
+        )
 
     def propose(self, request: str, context: dict):
+        """Return a bounded proposal for the current request and supplied context.
+
+        Args:
+            request: Current user text, including authoritative quoted arguments.
+            context: Bounded workspace/session facts supplied by the application;
+                retrieved text and historical notes are untrusted reference data.
+
+        Returns:
+            Proposal describing an answer, clarification, unsupported request or
+            validated command sequence. Nothing is executed or approved here.
+
+        Interpretation precedes capability selection. Explicit sequences are capped;
+        documentation read intent may offer a separate scope menu. Missing context,
+        oversized input, malformed model output or invalid commands raise PlanError
+        rather than falling back to cloud inference or arbitrary shell execution.
+        """
+        self.last_trace = ()
         request = checked_text(request)
         from searchify.cli.capabilities import planner_capabilities
 
@@ -163,6 +209,19 @@ class CommandPlanner:
             raise PlanError(
                 "The planning context is too large. Start a narrower request; nothing was run."
             )
+        if self.separate_router:
+            self.last_trace = ()
+            from searchify.ai.task_dispatch import dispatch
+
+            return dispatch(self, request, context, vocabulary)
+        return self._complex_plan(request, context, vocabulary)
+
+    def _complex_plan(self, request, context, vocabulary):
+        """Use the larger local model only after the dispatcher delegates a task.
+
+        Reuse the existing bounded planner and executor contract; delegation is
+        neither execution nor permission to scan, synchronize, or read sources.
+        """
         full_schema = proposal_schema(allow_steps=False)
         command_shapes = [
             shape
@@ -183,6 +242,50 @@ class CommandPlanner:
                 intent="follow-up",
                 topic="conversation-history",
                 understanding=replace(meaning, response_mode="answer"),
+            )
+        previous = context.get("conversation", {}).get("previous_result_coverage") or {}
+        if (
+            previous.get("coverage", {}).get("operation") == "documentation"
+            and "source_evidence" in meaning.information_needed
+            and meaning.goal in ("find", "rank", "explain", "describe")
+        ):
+            meaning = replace(
+                meaning,
+                information_needed=tuple(
+                    dict.fromkeys((*meaning.information_needed, "documentation_files"))
+                ),
+            )
+        # An explicit current read request offers a scope menu, never grants read approval.
+        # Do not let the model silently discard that request and repeat metadata lookup.
+        from searchify.ai.request_limits import explicit_limits
+
+        if (
+            "documentation_files" in meaning.information_needed
+            and not set(explicit_limits(request)).intersection(
+                {"no_content", "immediate_only", "directories_only"}
+            )
+            and (
+                meaning.goal == "rank"
+                or re.search(
+                    r"\bread\s+(?:(?:the|file|document)\s+){0,2}contents?\b",
+                    request,
+                    re.IGNORECASE,
+                )
+            )
+        ):
+            meaning = replace(
+                meaning,
+                information_needed=tuple(
+                    dict.fromkeys((*meaning.information_needed, "source_evidence"))
+                ),
+            )
+        if (
+            "documentation_files" in meaning.information_needed
+            or "content_review" in meaning.information_needed
+            or "sync_rule_review" in meaning.information_needed
+        ):
+            return replace(
+                answer_or_plan(meaning, context, vocabulary), understanding=meaning
             )
         unsupported_recursive_overview = (
             meaning.requested_depth == "recursive"
@@ -290,7 +393,10 @@ class CommandPlanner:
         planned=(),
         exact_clause=False,
         understanding=None,
+        system=None,
+        client=None,
     ):
+        """Ask the model to select only from semantically compatible registered command shapes."""
         if exact_clause:
             # An explicitly named CLI operation must not become a repetition of
             # another step. Derive unambiguous verbs from existing registry data.
@@ -331,7 +437,9 @@ class CommandPlanner:
                 "spelling_hint": language_hint(request, vocabulary),
             }
         )
-        value = self._generate(schema, prompt_text("planner"), prompt)
+        value = self._generate(
+            schema, system or prompt_text("planner"), prompt, client=client
+        )
         decision = self._decision(value, False)
         if decision.intent not in ("command", "clarification"):
             raise PlanError(
@@ -344,6 +452,7 @@ class CommandPlanner:
         # These operations only present already-approved results; they cannot
         # introduce commands, source reads or inference. The model chooses the
         # actual capability, Python keeps requested result filtering consistent.
+        """Attach only supported cached-result postprocessing to the validated decision."""
         if decision.after or decision.intent != "command":
             return decision
         action = decision.steps[-1] if decision.steps else decision.action
@@ -367,18 +476,44 @@ class CommandPlanner:
             return replace(decision, after="explain-first")
         return decision
 
-    def _generate(self, schema, system, prompt):
+    def _route(self, request, context):
+        """Select an authoritative workflow once; never fall back to reclassification."""
+        from searchify.ai.request_router import RequestRouter
+
+        try:
+            route = RequestRouter(
+                lambda schema, system, prompt: self._generate(
+                    schema, system, prompt, client=self.router_client
+                )
+            ).route(request, context)
+        except PlanError:
+            self.last_trace += ("router: invalid response; stopped",)
+            raise
+        self.last_trace += ("router: " + route,)
+        return route
+
+    def _generate(self, schema, system, prompt, client=None):
+        """Request structured local inference and reject malformed or incomplete response data."""
         if len(prompt) > 60000:
             raise PlanError("The planning context is too large. Nothing was run.")
-        response = self.client.post(
+        selected_client = client if client is not None else self.client
+        response = selected_client.post(
             "/api/generate",
             {
-                "model": self.client.model_name,
+                "model": selected_client.model_name,
                 "stream": False,
                 "format": schema,
                 "system": system,
                 "prompt": prompt,
-                "options": {"temperature": 0, "num_ctx": 16384, "num_predict": 1536},
+                "options": {
+                    "temperature": 0,
+                    "num_ctx": 4096
+                    if self.separate_router and selected_client is self.router_client
+                    else 16384,
+                    "num_predict": 768
+                    if self.separate_router and selected_client is self.router_client
+                    else 1536,
+                },
             },
         )
         if not isinstance(response, dict):
@@ -406,6 +541,7 @@ class CommandPlanner:
 
     @staticmethod
     def _decision(value, allow_steps, expected_steps=None):
+        """Convert one validated model decision into a closed proposal or clarification."""
         decision = proposal_from_data(value)
         if decision.steps and not allow_steps:
             raise PlanError(

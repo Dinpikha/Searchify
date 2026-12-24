@@ -31,7 +31,8 @@ class SearchAnswerTests(unittest.TestCase):
         self.assertIn("/synthetic/notes.pdf", text)
         self.assertIn("indexed filenames across 2 registered folders", text)
         self.assertIn("not the contents", text)
-        self.assertNotIn("SEARCH RESULTS", text)
+        self.assertIn("SEARCH RESULTS", text)
+        self.assertIn("Filename", text)
 
     def test_semantic_matches_use_saved_evidence_not_instructions(self):
         text = self.render(
@@ -44,7 +45,8 @@ class SearchAnswerTests(unittest.TestCase):
             ],
             "descriptions",
         )
-        self.assertIn("Saved description: Synthetic lecture", text)
+        self.assertIn("Saved description", text)
+        self.assertIn("Synthetic lecture", text)
         self.assertIn("saved descriptions", text)
         self.assertIn("rather than a confirmed identification", text)
 

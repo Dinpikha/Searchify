@@ -46,6 +46,31 @@ def available_facts(handbook, context=None):
     previous = (context or {}).get("conversation", {}).get(
         "previous_result_coverage"
     ) or {}
+    for number, evidence in enumerate(
+        (context or {}).get("conversation", {}).get("status_evidence", [])[-2:]
+    ):
+        if evidence.get("source") not in (
+            "live cloud observation",
+            "recorded local history",
+        ):
+            continue
+        counts = []
+        for key in ("indexed", "recorded_completed", "cloud_records", "cloud_matches"):
+            value = evidence.get(key)
+            if type(value) is int and value >= 0:
+                counts.append(key.replace("_", " ") + ": " + str(value))
+        facts[f"status.observation_{number}"] = (
+            "Previous "
+            + evidence["source"]
+            + " for "
+            + str(evidence.get("directory", "the selected folder"))[:500]
+            + ": "
+            + (", ".join(counts) if counts else "counts were not verified")
+            + "; evidence status: "
+            + str(evidence.get("verification_state", "not checked"))[:100]
+            + ". This is a prior observation, not a new cloud check or disk scan.",
+            "status",
+        )
     if (
         previous.get("verified") is True
         and previous.get("capability") == "inspect_folder"

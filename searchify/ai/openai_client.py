@@ -14,17 +14,39 @@ from searchify.config.ai_policy import AIPolicyError
 
 
 class CloudAIError(RuntimeError):
+    """Expose only HTTP status and fixed diagnostic text, never provider bodies."""
+
     def __init__(self, http_status=None):
         super().__init__("Cloud AI request failed; provider details redacted.")
         self.http_status = http_status
 
 
 class OpenAIClient:
+    """Adapt an explicitly authorized summary request to the fixed cloud endpoint.
+
+    Proxy inheritance and redirects are disabled to avoid routing source text
+    through an unintended endpoint. This adapter adds no retries or fallback.
+    """
+
     def __init__(self, model: str):
         self.model = model
         self.opener = build_opener(ProxyHandler({}), _NoRedirects())
 
     def generate(self, payload: dict, authorize) -> dict:
+        """Send a nonstreaming summary request after checking current directory policy.
+
+        Args:
+            payload: Existing summarizer system/prompt/options dictionary.
+            authorize: Zero-argument policy callback that raises if access is denied.
+
+        Returns:
+            Ollama-compatible completed response dictionary containing summary text.
+
+        Authorization runs before credential access and again after serialization,
+        immediately before transmission. Credentials exist transiently in the HTTP
+        request; deleting a local variable is not secure erasure. HTTP/body failures
+        are replaced with CloudAIError; policy errors propagate without fallback.
+        """
         authorize()
         key = os.environ.get("SEARCHIFY_OPENAI_API_KEY", "")
         if not key:

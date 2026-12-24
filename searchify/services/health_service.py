@@ -270,12 +270,32 @@ class HealthService:
                         row.get("name")
                         for row in data.get("models", [])
                         if isinstance(row, dict)
+                        and isinstance(row.get("name"), str)
+                        and 0 < len(row["name"]) <= 128
+                        and all(
+                            char.isalnum() or char in "._:/-" for char in row["name"]
+                        )
+                        and ".." not in row["name"]
+                        and not any(
+                            marker in row["name"].casefold()
+                            for marker in (
+                                "token",
+                                "secret",
+                                "password",
+                                "bearer",
+                                "sk-",
+                            )
+                        )
                     ]
+                    output[name]["available_models"] = models
                     output[name]["summary_model_installed"] = (
                         self.settings.SUMMARY_MODEL in models
                     )
                     output[name]["embedding_model_installed"] = (
                         self.settings.EMBEDDING_MODEL in models
+                    )
+                    output[name]["router_model_installed"] = (
+                        self.settings.ROUTER_MODEL in models
                     )
                     output[name]["command_model_installed"] = (
                         self.settings.COMMAND_MODEL in models
@@ -550,6 +570,14 @@ class HealthService:
                     "Ollama",
                     "Local",
                     providers["ollama"]["status"],
+                ],
+                [
+                    "Intent routing",
+                    "Ollama",
+                    "Local only",
+                    "model missing"
+                    if providers["ollama"].get("router_model_installed") is False
+                    else providers["ollama"]["status"],
                 ],
                 [
                     "Command planning",

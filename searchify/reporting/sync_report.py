@@ -314,6 +314,13 @@ def make_outcome(file, outcome, stage=None, error=None, reason=None):
 # Accumulate run outcomes and metrics for CLI rendering and append-only JSON history.
 class SyncReport:
     # Assign one run identity; finish time and metrics are supplied by the sync orchestrator.
+    """Accumulate sanitized run outcomes and publish a versioned local snapshot.
+
+    Remaining work includes deferred/retry/failed cases, not every skipped file.
+    Reports describe observed results; source text and arbitrary provider error
+    bodies are not report payloads. Publication is explicit, not done by snapshot.
+    """
+
     def __init__(self):
         self.run_id = str(uuid.uuid4())
         self.started_at = now()
@@ -322,15 +329,23 @@ class SyncReport:
         self.run_errors = []
         self.metrics = {}
         self.dry_run = False
+        self.interrupted = False
 
     # Append a normalized file outcome and return it for later orchestration updates.
     def record(self, file, outcome, stage=None, error=None, reason=None):
+        """Append a normalized outcome and return it for caller-side bookkeeping."""
         result = make_outcome(file, outcome, stage, error, reason)
         self.outcomes.append(result)
         return result
 
     # Derive totals, grouped corrective actions, and remaining work from current outcomes.
     def snapshot(self):
+        """Return counts, grouped problems and remaining work without writing a file.
+
+        Normal skips are terminal; retry-required, would-process, concurrent and
+        interrupted cases count as remaining alongside failures/stale outcomes.
+        Dry-run callers return this in-memory structure without publishing history.
+        """
         counts = Counter(row["outcome"] for row in self.outcomes)
         groups = defaultdict(list)
         for row in self.outcomes:
@@ -414,6 +429,27 @@ class SyncReport:
                 **{key: counts[key] for key in OUTCOMES},
                 "total": len(self.outcomes),
             },
+            "processing": {
+                key: sum(
+                    row.get("processing", {}).get(key) is True for row in self.outcomes
+                )
+                for key in (
+                    "summary_generated",
+                    "summary_reused",
+                    "embedding_generated",
+                    "embedding_reused",
+                    "summary_saved",
+                    "embedding_saved",
+                )
+            },
+            "skip_reasons": dict(
+                Counter(
+                    row.get("reason") or "unspecified"
+                    for row in self.outcomes
+                    if row["outcome"] == "skipped"
+                )
+            ),
+            "interrupted": self.interrupted,
             "failure_groups": failures,
             "outcomes": self.outcomes,
             "run_errors": self.run_errors,
@@ -422,6 +458,19 @@ class SyncReport:
     # Publish a flushed private snapshot with a hard link so an existing history file is
     # never replaced.
     def save(self, directory):
+        """Publish a complete JSON snapshot without overwriting an existing report.
+
+        Args:
+            directory: Local report directory, created if necessary.
+
+        Returns:
+            Path to the new timestamp/run-ID report.
+
+        Writes and fsyncs a temporary file beside the destination, then hard-links
+        it into place so readers do not see partially written JSON and a colliding
+        name is not replaced. The temporary name is removed even on failure. This
+        does not guarantee persistence across every filesystem/power-loss scenario.
+        """
         directory = Path(directory).expanduser()
         directory.mkdir(parents=True, exist_ok=True, mode=0o700)
         stamp = self.started_at.replace(":", "").replace("+", "_")

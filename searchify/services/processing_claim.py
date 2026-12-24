@@ -306,11 +306,11 @@ class ProcessingClaim:
                 return
 
     def close(self):
-        """
-        Clean up claim resources.
+        """Stop renewal and join the heartbeat thread before releasing claim resources.
 
-        Stops heartbeat thread and waits for it to finish.
-        Should be called in finally block after processing.
+        Call from finally after processing. Join has no timeout here, so an in-flight
+        repository renewal must return before cleanup finishes. Closing this object
+        does not unconditionally reset remote status or steal another worker's claim.
         """
         self.stop.set()
         if self.thread is not None:

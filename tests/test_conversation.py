@@ -14,6 +14,7 @@ from searchify.cli import session, presentation as ui
 from searchify.cli.actions import FIELDS, PlanError, Proposal, action_from_data, proposal_from_data, proposal_schema
 from searchify.cli.capabilities import catalog, planner_capabilities
 from searchify.cli.conversation import FileReference, SessionMemory, local_intent
+from searchify.core.file_registry import FileRegistry
 
 
 def command(name, **arguments):
@@ -529,6 +530,126 @@ class ConversationSessionTests(unittest.TestCase):
         with patch('searchify.cli.session.execute') as execute:
             self.run_session(['refresh four times', '/exit'], planner=planner)
         execute.assert_not_called()
+
+
+    def test_review_why_proof_comparison_and_locations_without_replanning(self):
+        (self.source/'docs').mkdir()
+        (self.source/'README.md').write_text('# Quick start\nSynthetic introduction')
+        (self.source/'docs'/'DEVELOPER_GUIDE.md').write_text('# Developer Guide\n## Architecture\n## Execution flow\nSYNTHETIC_UNRETAINED_BODY')
+        planner = Mock()
+        planner.propose.return_value = Proposal(action=action_from_data('inspect_folder', {'directory':str(self.source),'documentation':True,'read_contents':True}))
+        _, text = self.run_session(['Which file should I read as a developer?', 'Why that one?', 'Show me proof', 'What about the second-best option?', 'Where are those files stored?', 'How long would syncing the remaining eligible files take?', '/exit'], ['yes','1','yes'], planner)
+        planner.propose.assert_called_once()
+        self.assertIn('DEVELOPER_GUIDE.md',text)
+        self.assertIn('RECOMMENDATION EVIDENCE',text)
+        self.assertIn('REVIEWED FILE LOCATIONS',text)
+        self.assertIn('SYNC TIME ESTIMATE',text)
+        self.assertNotIn('SYNTHETIC_UNRETAINED_BODY',text)
+        self.assertNotIn('searchify dirs',text)
+
+    def test_missing_proof_then_current_folder_recovers_review_with_normal_approval(self):
+        (self.source/'README.md').write_text('# Developer Guide\n## Architecture')
+        planner = Mock()
+        _, text = self.run_session(['Show me proof', "It's right where I am", '/exit'], ['yes','1','yes'], planner)
+        planner.propose.assert_not_called()
+        self.assertIn('CONTENT REVIEW',text)
+        self.assertIn(str(self.source),text)
+        self.assertNotIn('searchify dirs',text)
+
+
+    def test_combined_report_decline_keeps_local_portion_and_cloud_unknown(self):
+        FileRegistry(self.db).register(self.source)
+        planner = Mock(); planner.propose.return_value = Proposal(action=action_from_data('status',{'directory':str(self.source),'live':True}))
+        with patch('searchify.cli.cloud_connection.check_live') as cloud:
+            _,text = self.run_session(['Give me a complete report.','/exit'],['no'],planner)
+        cloud.assert_not_called()
+        self.assertIn('COMPLETE STATUS',text)
+        self.assertIn('Cloud verification declined',text)
+        self.assertIn('Unknown',text)
+
+    def test_semantic_search_and_no_results_followup_do_not_repeat_query(self):
+        FileRegistry(self.db).register(self.source)
+        self.run_session(['searchify index','/exit'],['yes'],Mock())
+        small=Mock(model_name='synthetic-small');large=Mock(model_name='synthetic-large')
+        planner=CommandPlanner(large,router_client=small)
+        from dataclasses import replace
+        capture = session.capture
+        with patch('searchify.services.search_service.SearchService') as service, patch('searchify.cli.session.capture', side_effect=lambda: replace(capture(),sync_configured=True)):
+            service.return_value.search.return_value=[]
+            _,text=self.run_session(['Find a file explaining vector databases.','No results? Why?','/exit'],['yes'],planner)
+        self.assertEqual(service.return_value.search.call_count,1,text)
+        small.post.assert_not_called();large.post.assert_not_called()
+        self.assertIn('No compatible visible candidates',text)
+        self.assertNotIn('Try syncing all',text)
+
+    def test_explicit_save_and_exit_never_asks_exit_choice_or_dumps_summary(self):
+        with patch('searchify.cli.chat_history._read_exit_choice',side_effect=AssertionError('No repeated save approval')):
+            _,text=self.run_session(['where am i?','Save summary and exit.'],planner=Mock())
+        self.assertEqual(text.count('Conversation summary saved locally.'),1)
+        self.assertNotIn('Goals and questions:',text)
+        self.assertNotIn('Chat:',text)
+
+
+    def test_typed_context_acceptance_review_proof_cloud_and_estimate(self):
+        from searchify.services.cloud_status import verify_cloud
+        (self.source/'docs').mkdir()
+        (self.source/'README.md').write_text('# Quick Start\nSynthetic introduction')
+        guide=self.source/'docs'/'DEVELOPER_GUIDE.md'
+        guide.write_text('# Developer Guide\n## Architecture\n## Execution flow\nSYNTHETIC_NOT_IN_CONTEXT')
+        for number in range(23):
+            (self.source/'docs'/f'candidate-{number:02}.md').write_text('# Quick Start\nSynthetic candidate')
+        FileRegistry(self.db).register(self.source)
+        self.run_session(['searchify index','/exit'],['yes'],Mock())
+        repository=Mock();repository.read.return_value={'files':[],'files_after':[],'summaries':[],'embeddings':[]}
+        checked=verify_cloud(self.db,self.source,repository=repository)
+        small=Mock(model_name='small');large=Mock(model_name='large')
+        planner=CommandPlanner(large,router_client=small)
+        observed=[]
+        original_context=SessionMemory.context
+        def capture_context(memory):
+            payload=original_context(memory);observed.append(payload['conversation_context']);return payload
+        with patch('searchify.cli.cloud_connection.check_live',return_value=checked) as cloud, patch.object(SessionMemory,'context',capture_context):
+            _,text=self.run_session(['Which document best explains Searchify?','Why?','Show me evidence.','What about the second-best document?','Are those files synced to the cloud?','How long would the remaining files take?','/exit'],['yes','1','yes','yes'],planner)
+        self.assertIn('DEVELOPER_GUIDE.md',text)
+        self.assertIn('RECOMMENDATION EVIDENCE',text)
+        self.assertIn('README.md',text)
+        self.assertIn('SYNC TIME ESTIMATE',text)
+        self.assertIn('Not reliable',text)
+        self.assertTrue(any(item['reviewed_file_count']==25 for item in observed))
+        self.assertTrue(any(item['evidence_references'] for item in observed))
+        self.assertTrue(any(item['resolution']['paths']==[str(guide),str(self.source/'README.md')] for item in observed))
+        cloud.assert_called_once()
+        self.assertEqual(str(cloud.call_args.args[1]),str(self.source))
+        small.post.assert_not_called();large.post.assert_not_called()
+        self.assertNotIn('SYNTHETIC_NOT_IN_CONTEXT',str(observed))
+
+    def test_new_request_entered_at_confirmation_is_not_swallowed(self):
+        FileRegistry(self.db).register(self.source)
+        small=Mock(model_name='small');large=Mock(model_name='large')
+        with patch('searchify.cli.cloud_connection.check_live') as cloud:
+            _,text=self.run_session(['Give me a complete report','/exit'],['where am i?'],CommandPlanner(large,router_client=small))
+        cloud.assert_not_called()
+        self.assertIn("You're currently in",text)
+        self.assertIn('Cloud verification declined',text)
+        small.post.assert_not_called();large.post.assert_not_called()
+
+    def test_restored_workflow_is_replanned_and_requires_fresh_approval(self):
+        from uuid import uuid4
+        from searchify.services.chat_history import ChatSummaryStore,database_path
+        from searchify.services.conversation_context import Confirmation,Workflow
+        FileRegistry(self.db).register(self.source)
+        memory=SessionMemory();memory.directory=str(self.source);memory.chat_id=str(uuid4())
+        memory.workflow=Workflow('Give me a complete report',['status'],1,str(self.source),'interrupted',['status'])
+        memory.conversation_context.pending_confirmation=Confirmation('status',str(self.source))
+        memory.conversation_context.authorize(str(self.source),[],'cloud_read')
+        store=ChatSummaryStore(database_path(self.db));store.save(memory.chat_id,None,memory.digest.snapshot(memory,6000),6000)
+        small=Mock(model_name='small');large=Mock(model_name='large')
+        with patch('searchify.cli.session._read_request',side_effect=['Resume that task','/exit']),patch('builtins.input',side_effect=['n']),patch('searchify.cli.cloud_connection.check_live') as cloud,patch('searchify.cli.output._console',return_value=None),redirect_stdout(io.StringIO()) as stream:
+            session.run(SimpleNamespace(resume=memory.chat_id),CommandPlanner(large,router_client=small))
+        cloud.assert_not_called()
+        self.assertIn('replan the unfinished task',stream.getvalue())
+        self.assertIn('Previous approvals will not be reused',stream.getvalue())
+        self.assertIn('Cloud verification declined',stream.getvalue())
 
 
 class LocalExecutionTests(unittest.TestCase):

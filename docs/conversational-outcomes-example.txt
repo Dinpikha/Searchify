@@ -1,0 +1,36 @@
+SYNTHETIC FIXTURES · real renderers · 100-column terminal
+
+  ╭─ FOLDER STATUS · LIVE CLOUD ─────────────────────────────────────────────────────────────────╮
+  │ Folder:            /synthetic/Desktop/Searchify                                              │
+  │ Registration:      Registered directly                                                       │
+  │ Registered root:   Same folder                                                               │
+  │ Local index:       1 files recorded                                                          │
+  │ Freshness:         Historical records; source files not scanned                              │
+  │ Summaries:         1 visible in Supabase; not stored in SQLite                               │
+  │ Cloud:             All 1 indexed files verified; current eligibility not scanned             │
+  │ Cloud records:     1 visible file records                                                    │
+  │ Cloud gaps:        0 missing; 0 mismatched                                                   │
+  │ Pending / failed:  0 recorded pending/in progress; 0 failed                                  │
+  │ Original files:    Remain local; this operation uploads no source contents                   │
+  │ Recorded local completion and live cloud counts differ: local history may lag or describe    │
+  │ older processing.                                                                            │
+  │ Next: Ask about a different folder or use /details to review the evidence.                   │
+  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯
+  SYNCING
+  Stage:              Generating search vectors
+  Progress:           0 / 1 files
+  Current:            synthetic.txt
+  Completed:          0
+  Failed:             0
+  Skipped:            0
+  Approx. remaining:  Calculating…
+  ╭─ SYNC RESULTS ───────────────────────────────────────────────────────────────────────────────╮
+  │ Generated now:     1 new summaries; 0 reused                                                 │
+  │ Cloud writes:      1 summaries; 1 embeddings                                                 │
+  │ Cloud completion:  1 files passed sync completion checks                                     │
+  │ Failed / stale:    0 / 0                                                                     │
+  │ Skipped:           0                                                                         │
+  │ Summary text stays in memory until a successful Supabase write; SQLite stores tracking       │
+  │ metadata only. Original files remain local.                                                  │
+  │ Next: /details for filenames and reasons; searchify report --verbose for saved diagnostics.  │
+  ╰──────────────────────────────────────────────────────────────────────────────────────────────╯

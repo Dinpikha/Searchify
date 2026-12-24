@@ -152,6 +152,7 @@ class SyncService:
         self.report, self.last_result = SyncReport(), None
         self._queued_files = []
         self._dry_run = False
+        self._scope_ids = None
         self._views = {}  # Path -> latest outcome mapping for deduplication
 
     def _repositories(self):
@@ -412,6 +413,8 @@ class SyncService:
         roots = {Path(d["path"]) for d in registered}
         queue = []
         for directory in registered:
+            if self._scope_ids is not None and directory["id"] not in self._scope_ids:
+                continue
             local = [entry for entry in entries if entry["root_id"] == directory["id"]]
             remote_dir = remote_dirs.get(display_path(directory["path"]))
             if remote_dir is None:
@@ -733,7 +736,18 @@ class SyncService:
         counts = {"completed": 0, "failed": 0, "stale": 0, "skipped": 0}
         for file in file_batch:
             _notify(progress_callback, safe_filename(file["filename"]), "processing")
-            outcome = self.summary_service.process_file(file)
+            from searchify.services.processing_progress import observe
+
+            observed = {}
+
+            def stage_progress(event, observed=observed):
+                if event["event"] != "started":
+                    observed[event["event"]] = True
+                _notify(progress_callback, event, "processing_stage")
+
+            with observe(stage_progress):
+                outcome = self.summary_service.process_file(file)
+            outcome["processing"] = observed
             self.report.outcomes.append(outcome)
             if outcome.get("journal_error"):
                 self.report.run_errors.append(outcome["journal_error"])
@@ -753,39 +767,40 @@ class SyncService:
         retry_failed=False,
         dry_run=False,
         retry_permanent=False,
+        directory=None,
     ):
-        """
-        Execute the full synchronization pipeline.
+        """Scan, reconcile and process registered files, or return a local preview.
 
-        This is the main entry point. It orchestrates:
-        1. Workspace lock acquisition (unless dry-run)
-        2. Directory scanning
-        3. Dry-run classification (if requested)
-        4. Local metadata refresh
-        5. Local classification of non-eligible files
-        6. Remote reconciliation and queue preparation
-        7. Batch processing through AI pipeline
-        8. Report generation and persistence
+        Normal runs hold the workspace lock, refresh metadata, reconcile Supabase,
+        process queued files and save a sanitized report. Progress is recorded per
+        file; SQLite and remote writes are not one distributed transaction.
 
         Args:
-            progress_callback: Function(value, event) for progress updates
-            retry_failed: Retry eligible failed files
-            dry_run: Preview only, no modifications
-            retry_permanent: With retry_failed, retry known non-retryable errors
+            progress_callback: Optional callback(value, event) for UI progress.
+            retry_failed: Allow eligible failed files to reenter processing.
+            dry_run: Scan with the usual hashing behavior and compare local state,
+                but skip locking/initialization, metadata writes, remote services,
+                AI processing and report-file publication. The returned report is
+                in memory only and is not a live connection/remote freshness check.
+            retry_permanent: With retry_failed, permit retry of nonretryable errors.
+        directory: Optional exact registered root. Scanning and reconciliation
+            process only that root; nested registrations retain separate ownership.
 
         Returns:
-            Result dict with counts, report, and report_path
+            Dictionary with outcome counts, report and optional report_path.
+            last_result is set during finalization even when processing raises.
 
         Raises:
-            RegistryBusy: If another sync holds the workspace lock
-            ValueError: If retry_permanent without retry_failed
-            OllamaUnavailableError: If local AI runtime unreachable
-            Exception: Other processing errors (state preserved for recovery)
+            ValueError: retry_permanent is supplied without retry_failed.
+            RegistryBusy: A normal run cannot acquire the workspace lock.
+            Exception: Runtime/provider/persistence failure; completed work may
+                already have been saved and the caller should inspect last_result.
         """
         if retry_permanent and not retry_failed:
             raise ValueError("retry_permanent requires retry_failed.")
         self.report, self.last_result = SyncReport(), None
         self._dry_run, self._queued_files = dry_run, []
+        self._scope_ids = None
         self._views = {}
         self.report.dry_run = dry_run
         result = {}
@@ -796,15 +811,32 @@ class SyncService:
                 lock.__enter__()
                 locked = True
                 self.registry.initialize()
+            if directory is not None:
+                target = Path(directory).expanduser().resolve()
+                selected = [
+                    row["id"]
+                    for row in self.registry.directories()
+                    if Path(row["path"]) == target
+                ]
+                if not selected:
+                    raise ValueError(
+                        "The sync folder must be an existing registered root."
+                    )
+                self._scope_ids = frozenset(selected)
             _notify(progress_callback, None, "starting")
-            entries, metrics, _ = Scanner(
+            scanner = Scanner(
                 self.registry,
                 exclude_paths=(
                     self.reports_dir,
                     settings.REVIEWS_DIR,
                     settings.PLANS_DIR,
                 ),
-            ).scan()
+            )
+            entries, metrics, _ = (
+                scanner.scan()
+                if self._scope_ids is None
+                else scanner.scan(root_ids=self._scope_ids)
+            )
             self.report.metrics = metrics
             self._queued_files = entries
             if dry_run:
@@ -860,8 +892,14 @@ class SyncService:
                 return result
             self._repositories()
             _notify(progress_callback, len(entries), "scanned")
+            _notify(
+                progress_callback,
+                {"stage": "reconciliation", "event": "started"},
+                "processing_stage",
+            )
             self._queued_files = self._prepare(entries, retry_failed, retry_permanent)
             _notify(progress_callback, self.report.snapshot()["counts"], "classified")
+            _notify(progress_callback, len(self._queued_files), "queued")
             if self._queued_files:
                 self._providers()
             for start in range(0, len(self._queued_files), self.batch_size):
@@ -886,7 +924,10 @@ class SyncService:
                 if isinstance(error, OllamaUnavailableError)
                 else "persistence"
             )
-            self.report.run_errors.append(describe_error(stage, error))
+            if isinstance(error, KeyboardInterrupt):
+                self.report.interrupted = True
+            else:
+                self.report.run_errors.append(describe_error(stage, error))
             recorded = set(self._views)
             try:
                 previous_states = self.registry.states()

@@ -1,0 +1,67 @@
+SYNTHETIC RENDERING EXAMPLES — not current workspace/cloud evidence
+
+  SEARCHIFY · FOLDER STATUS
+  Folder:                  /synthetic/Desktop/Searchify
+
+  LOCAL STORAGE
+  Registration:            Registered
+  Registered root:         /synthetic/Desktop/Searchify
+  Local index:             SQLite · file metadata
+  Indexed files:           297
+  Recorded completed:      10
+  In progress:             1
+  Failed:                  0
+  Skipped:                 266
+
+  CLOUD STORAGE
+  Provider:                Supabase
+  Live verification:       live observation
+  Visible cloud records:   0
+  Verified synced files:   0
+  Not visible / mismatch:  297 / 0
+  Local/cloud mismatch:    10 recorded completions require investigation
+
+  STORAGE DETAILS
+  Original files:          Local only · not cloud backups
+  File summaries:          Supabase · 0 visible rows; no SQLite text copies
+  Embeddings:              Supabase when successfully written
+
+  FILES
+  Filename                   Local status             Cloud status
+  example.md                 Completed                Not visible
+
+  WHAT THIS MEANS
+  Recorded completion is not live verification. Missing visible records
+  require investigation.
+  CLOUD VERIFICATION
+  Result:                  Failed
+  Reason:                  Session expired. Cloud counts are unknown.
+
+  Next: Sign in to continue the original read-only verification.
+
+
+  SEARCHIFY · SYNC SUMMARY
+  Completed:               10
+  Failed:                  0
+  Pending:                 1
+  Skipped:                 266
+  Stale:                   0
+  Cloud verified:          Not checked
+
+  STORAGE DETAILS
+  Original files:          Local only · not uploaded as backups
+  Local index:             SQLite · metadata and processing history
+  Summaries:               Supabase · 10 acknowledged writes
+  Embeddings:              Supabase · 10 acknowledged writes
+  Cloud metadata:          Supabase when successfully written
+
+  PROCESSING DETAILS
+  Generated now:           10
+  Reused summaries:        Unknown
+
+  WHAT THIS MEANS
+  Completed and skipped describe this run. Pending comes from the local
+  journal; none of these counts is live cloud verification.
+
+  Next: /details for filenames and reasons · searchify report --verbose for
+  saved diagnostics.

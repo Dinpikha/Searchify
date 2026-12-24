@@ -59,11 +59,14 @@ The primary workspace database and existing migrations are unchanged. Known secr
 patterns and credential assignments are redacted; arbitrary personal information
 is not automatically anonymized. Saved notes may contain sensitive user-supplied
 context or paths, so saving remains an explicit choice. File/report bodies and
-source evidence are not copied into the chat summary.
+source bodies are not copied into the chat summary. Optional bounded review citations
+and search path/provenance references can be retained; stored search descriptions
+are not retained.
 
 Loaded summaries are historical, potentially stale reference data. They do not
-restore command approvals, pending live actions, selected-file evidence, verified
-reports or directory-policy overrides. Current cwd and actual policy still apply.
+restore command approvals, pending live actions or current source verification. Historical
+path/citation metadata may be restored; it grants neither current verification nor
+directory-policy overrides. Current cwd and actual policy still apply.
 Old instructions cannot authorize execution. Current files and online counts must
 be checked anew through existing approved operations.
 
@@ -102,3 +105,19 @@ suite 448 tests passed. Nine added tests cover consent, cancellation, semantic
 routing, CLI integration, ambiguous/absent names, redacted failures and a read-only
 lookup against a synthetic SQLite summary store. Ollama responses are mocked;
 this verification makes no claim about live-model paraphrase accuracy.
+
+
+## Concise save actions
+
+“Save summary”, “Save this conversation” and “Remember this chat” save through the
+existing opt-in local store and display only “Conversation summary saved locally.”
+“Save summary and exit” exits only after successful saving. A failed save keeps the
+chat open. Plain `/exit` retains the continue/save/discard choice. The summary is
+displayed only on an explicit viewing request such as “Show me the saved summary.”
+Chat IDs remain internal until requested through `searchify chat --list`; startup
+and save acknowledgments do not print them automatically. See
+[Composed status and search](COMPOSED_STATUS_SEARCH.md) for reference retention limits.
+
+## Typed conversation state
+
+Saved summaries optionally include the versioned [ConversationContext](CONVERSATION_CONTEXT.md): bounded file identities, evidence versions, workflow progress and historical observations. Saving does not preserve active confirmations or access grants. Restored unfinished tasks require replanning and fresh approval; cloud results restore as historical, never as a fresh live check.

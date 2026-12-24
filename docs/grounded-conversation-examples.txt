@@ -1,0 +1,85 @@
+SYNTHETIC RENDERING FIXTURE — not observations about the real workspace or cloud
+
+RECOMMENDATION EVIDENCE
+
+DEVELOPER_GUIDE.MD
+File:                    /synthetic/project/docs/DEVELOPER_GUIDE.md
+Goal:                    developer onboarding
+Heading score:           26
+Reviewed at:             2026-12-07T04:35:08.419972+00:00
+Current check:           Not checked; historical evidence
+Version:                 9f3905797e240e42… (SHA-256 prefix hash)
+Read scope:              First 66 bytes · complete at review
+
+FILES
+File                            Line  Heading match                 Supports
+DEVELOPER_GUIDE.md                 1  developer guide               introduces the project for
+                                                                    readers
+DEVELOPER_GUIDE.md                 2  architecture                  covers project structure or
+                                                                    architecture
+DEVELOPER_GUIDE.md                 3  execution flow                explains execution or data
+                                                                    flow
+
+WHAT THIS MEANS
+Matched terms were observed in headings at review time; full source headings and body text are
+not retained.
+Higher scores reflect coverage of fixed onboarding criteria, not proof of an objectively best
+file. Only inspected candidates were compared.
+Cached historical evidence; ask to verify it for an approved bounded reread.
+RECOMMENDATION EVIDENCE
+
+DEVELOPER_GUIDE.MD
+File:                    /synthetic/project/docs/DEVELOPER_GUIDE.md
+Goal:                    developer onboarding
+Heading score:           26
+Reviewed at:             2026-12-07T04:35:08.419972+00:00
+Current check:           Not checked; historical evidence
+Version:                 9f3905797e240e42… (SHA-256 prefix hash)
+Read scope:              First 66 bytes · complete at review
+
+README.MD
+File:                    /synthetic/project/README.md
+Goal:                    developer onboarding
+Heading score:           6
+Reviewed at:             2026-12-07T04:35:08.420041+00:00
+Current check:           Not checked; historical evidence
+Version:                 42756f319514a261… (SHA-256 prefix hash)
+Read scope:              First 36 bytes · complete at review
+
+FILES
+File                            Line  Heading match                 Supports
+DEVELOPER_GUIDE.md                 1  developer guide               introduces the project for
+                                                                    readers
+DEVELOPER_GUIDE.md                 2  architecture                  covers project structure or
+                                                                    architecture
+DEVELOPER_GUIDE.md                 3  execution flow                explains execution or data
+                                                                    flow
+README.md                          1  quick start                   includes setup or
+                                                                    getting-started guidance
+
+WHAT THIS MEANS
+Matched terms were observed in headings at review time; full source headings and body text are
+not retained.
+Higher scores reflect coverage of fixed onboarding criteria, not proof of an objectively best
+file. Only inspected candidates were compared.
+Cached historical evidence; ask to verify it for an approved bounded reread.
+SYNC TIME ESTIMATE
+Folder:                  /synthetic/project
+Eligible at preview:     Unknown; a current scoped preview is needed
+Estimated time:          Not reliable from the available measurements
+
+MISSING EVIDENCE
+Timing:                  Comparable per-file samples are not saved across runs
+Run duration:            Includes scanning, cloud overhead and possible concurrency/reuse
+Eligibility:             Index totals minus completions do not account for rules, stale files or
+                         active claims
+
+WHAT THIS MEANS
+Cached eligible candidates are not a guarantee of claim availability or permission to retry
+failures. Any preview is historical, not a current guarantee. No scanning, AI, uploads or sync
+was started to answer this question.
+An approved scoped dry-run can identify work under current rules, but it does not measure model
+or cloud processing time. A timed processing sample requires separate approval.
+
+Next: Ask for a sync dry-run for this folder, or explicitly approve a scoped processing run to
+observe its live ETA.

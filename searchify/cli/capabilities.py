@@ -27,7 +27,10 @@ EXAMPLES = {
     "configure_folder": ("Keep this folder local-only.",),
     "remove_folder": ("Unregister this folder; keep originals.",),
     "index": ("Refresh my local file list.",),
-    "status": ("Check indexing status.",),
+    "status": (
+        "Check indexing status.",
+        "Check the live cloud database for this folder.",
+    ),
     "doctor": ("Check provider configuration offline.",),
     "sync": ("Preview a sync.",),
     "summarize": ("Process pending descriptions.",),
@@ -59,11 +62,11 @@ USER_GOALS = {
 
 LIMITATIONS = {
     "importance": "Bounded static Python/docs review; not business importance or full behavior analysis. No AI/source upload.",
-    "inspect_folder": "Immediate entries only, display limit and scan cap; no recursion or content reads; directories_only lists immediate subfolders. No native file-type filter. Post-filter observed results only.",
+    "inspect_folder": "Default immediate entries only; directories_only lists subfolders. documentation=true finds root documentation names and files inside docs/doc/documentation up to 3 levels, capped at 2000 entries; names only by default. read_contents=true opens interactive choices (all bounded candidates, particular folders/files, or no reading), then a separate approval for local text review (80 files, 32 KiB/file, 512 KiB total); excludes PDFs and binary content.",
     "locate_folder": "Bounded name-only directory discovery, not a whole-computer scan; excludes protected/hidden paths and links.",
-    "search": "ALL eligible registered roots; filename substring tokens by default, synced summaries with semantic=true. No folder/date/extension filter flags; do not invent them.",
+    "search": "Eligible registered roots, restricted to directory and descendants when directory is supplied; filename substrings by default, saved descriptions with semantic=true. Semantic directory filtering applies to the returned candidate set and can miss in-scope matches. No date/extension flags.",
     "index": "ALL registered roots. Hashes source files locally; no AI/upload.",
-    "sync": "Processes eligible descendant files under include/exclude rules for ALL registered roots. Non-preview sync uses AI and persists derived metadata remotely; it is not a recursive folder paragraph. Assistant forces AI local even if global cloud opt-in exists.",
+    "sync": "Processes eligible descendants for ALL registered roots by default, or one exact registered directory when directory is supplied. Nested roots remain separate. Non-preview sync uses AI and persists derived metadata remotely; it is not a recursive folder paragraph. Assistant forces AI local even if global cloud opt-in exists.",
     "summarize": "ALL registered roots; derived records go to configured Supabase. Assistant forces AI local.",
     "remove_folder": "Deletes local registration/cache only; NEVER original files or remote records.",
     "configure_folder": "Assistant exposes AI/sync only; other valid CLI rule flags require standalone use.",
@@ -71,11 +74,17 @@ LIMITATIONS = {
     "organize": "Proposals only; no moves/renames/deletes. save explicitly writes a local plan.",
     "doctor": "offline skips probes; auth inspects keyring and cannot be combined with offline.",
     "getting_started": "Assistant uses read-only guides, never nested interactive onboarding.",
-    "status": "With directory: recorded local counts under that folder, including indexed descendants; no source scan, live database verification or separate generated/uploaded count. With recorded and no directory: all registered local history. Otherwise: existing workspace health behavior.",
+    "status": "With directory/recorded: historical local counts, never a live cloud claim. With live=true and a directory: read-only owner-scoped cloud metadata comparison using an existing unexpired cached session; requires offline=false, recorded=false, scan=false. Source text, summary bodies and vector values are never read. Interactive authentication recovery is offered only after separate consent; non-interactive runs never prompt or refresh. Bounded paginated reads are not an atomic snapshot. Otherwise: existing workspace health behavior.",
 }
 
 
 GUIDANCE_FACTS = {
+    "status": {
+        "evidence": "Recorded status reads local processing history. Live status separately checks visible owner-scoped cloud file, summary and embedding metadata; neither operation uploads original files.",
+        "counts": "Files, summary rows, embedding rows and processing attempts are different units. Historical completion can differ from current cloud presence because records changed, access is restricted, processing is concurrent, or the local inventory is stale.",
+        "registration": "A child folder can be covered by a registered parent without a separate registration. Nested registered roots retain separate sync ownership.",
+        "live": "Live verification requires a network connection and an existing valid cached cloud session. It never substitutes offline counts. In a terminal it can offer one consented session refresh/sign-in and retry; non-interactive checks never authenticate.",
+    },
     "inspect_folder": {
         "overview": "The folder overview supports one level only; a recursive overview is not currently available.",
         "subfolder": "You can choose a particular subfolder for another approved overview of its immediate contents.",
@@ -96,13 +105,17 @@ def effects(name):
     return {
         "reads": "configuration/metadata; keyring only with auth; service probes unless offline"
         if name == "doctor"
-        else "workspace metadata; optional directory scan and service probes"
+        else "workspace metadata; explicit live owner-scoped cloud metadata/cached session, or optional health scan/probes"
         if name == "status"
+        else "metadata by default; bounded eligible local text with read_contents=true after scope selection and approval"
+        if name == "inspect_folder"
         else "eligible source bytes"
         if name in ("importance", "index", "sync", "summarize", "review")
         else "metadata/derived records",
         "writes": (
-            "local registration/rules"
+            "authentication session and target-bound keyring only after separate consent; no file/index/summary/vector writes"
+            if name == "status"
+            else "local registration/rules"
             if name in ("add_folder", "configure_folder")
             else "local metadata"
             if name == "index"
@@ -165,6 +178,11 @@ def _parser_pages():
     pages = {}
 
     def visit(page, prefix):
+        # These private parser instances produce model data and versioned docs,
+        # not terminal help. Python 3.14+ may otherwise inject ANSI styles when
+        # stdout is a TTY or colour is forced by the environment.
+        if hasattr(page, "color"):
+            page.color = False
         pages[prefix] = page
         for action in page._actions:
             if isinstance(action, argparse._SubParsersAction):

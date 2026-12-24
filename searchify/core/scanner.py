@@ -236,18 +236,18 @@ def matches(path, patterns):
 
 
 def signature(stat):
-    """
-    Create a file signature for change detection.
+    """Return a cheap filesystem fingerprint, not a content digest.
 
-    The signature combines device, inode, size, mtime, and ctime
-    to uniquely identify a file's state. Any change to content,
-    metadata, or file identity will change the signature.
+    Device, inode, byte size and nanosecond mtime/ctime help decide whether a
+    cached extracted-text hash can be reused. Matching metadata is a cache
+    heuristic, not cryptographic proof that bytes are unchanged; filesystem
+    timestamp precision and metadata-preserving edits limit this check.
 
     Args:
-        stat: os.stat_result object
+        stat: The file's current os.stat_result.
 
     Returns:
-        Colon-separated signature string
+        Colon-separated metadata values suitable for comparison with sync_state.
     """
     return ":".join(
         str(value)
@@ -339,23 +339,26 @@ class Scanner:
             }
         )
 
-    def scan(self, hash_contents=True):
-        """
-        Scan all registered directories and return file entries.
+    def scan(self, hash_contents=True, root_ids=None):
+        """Inventory registered roots and classify files against saved local state.
 
-        This is the main entry point. It processes each registered directory
-        in order of deepest path first (to handle nested roots correctly),
-        walks the directory tree, and builds file entries.
+        Deepest roots own their subtrees. Rules exclude protected paths, links,
+        unsupported extensions and oversized files before extraction. Incomplete
+        traversal must not turn inaccessible files into false deletion records.
+        This method returns entries; callers decide whether to persist them.
 
         Args:
-            hash_contents: If True, compute SHA-256 content hashes for eligible files.
-                          If False, only compute signatures (faster, for dry-run).
+            hash_contents: Reuse valid hashes for unchanged signatures, otherwise
+                extract eligible text and hash it when True. False avoids content
+                extraction. Sync dry-run currently uses the True default too.
+            root_ids: Optional registered-root ID set limiting work. All roots
+                still define ownership boundaries so nested registrations cannot
+                be absorbed into the selected parent.
 
         Returns:
-            Tuple of (entries, metrics, excluded):
-            - entries: List of file entry dictionaries
-            - metrics: Dictionary with scan statistics
-            - excluded: List of excluded directory paths
+            An (entries, metrics, excluded) tuple of per-path dictionaries, scan
+            counts and excluded directory paths. Extracted source text is not
+            included in these results or written to the registry here.
         """
         # Load previous metadata and sync states for change detection
         old, states = self.registry.metadata(), self.registry.states()
@@ -370,6 +373,8 @@ class Scanner:
         registered_roots = {Path(d["path"]) for d in directories}
 
         for directory in directories:
+            if root_ids is not None and directory["id"] not in root_ids:
+                continue
             root = Path(directory["path"])
 
             # Verify root boundary hasn't been redirected via symlink
@@ -563,7 +568,8 @@ class Scanner:
                                 # Reuse valid cached hash for unchanged files
                                 entry["content_hash"] = cached
                             else:
-                                # Extract content and compute new hash
+                                # Hash extracted UTF-8 text, not arbitrary original file bytes;
+                                # extraction and later processing must agree on this identity.
                                 content = extract_content(
                                     path, rules.max_size, rules.extensions, strict=True
                                 )

@@ -85,7 +85,26 @@ class HealthTests(unittest.TestCase):
             providers=service._providers()
         self.assertEqual(providers['ollama']['status'],'available')
         self.assertTrue(providers['ollama']['embedding_model_installed'])
+        self.assertEqual(
+            providers['ollama']['available_models'],
+            [settings.SUMMARY_MODEL, settings.EMBEDDING_MODEL],
+        )
         self.assertNotIn('data',providers['ollama'])
+
+    def test_provider_health_filters_unsafe_model_names(self):
+        service = self._service(make_settings())
+        response = {
+            'status': 'available', 'http_status': 200,
+            'data': {'models': [
+                {'name': 'safe-model:7b'},
+                {'name': 'sk-secret-token'},
+                {'name': '../unsafe'},
+                'not-a-model-row',
+            ]},
+        }
+        with patch('searchify.services.health_service.request_json', return_value=response):
+            providers = service._providers()
+        self.assertEqual(providers['ollama']['available_models'], ['safe-model:7b'])
 
     def test_offline_mode_supabase_config_missing_is_informational(self):
         """Offline mode: missing Supabase config is informational, not fatal."""

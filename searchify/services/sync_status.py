@@ -30,7 +30,7 @@ def within(path, parent):
     return path == parent or parent in path.parents
 
 
-def snapshot(db_path, directory=None):
+def snapshot(db_path, directory=None, include_files=False):
     """Counts are local records, never present-day remote database verification.
 
     Scope includes indexed descendants across nested registrations, once per path.
@@ -47,6 +47,13 @@ def snapshot(db_path, directory=None):
         "changed_metadata": None,
         "live_database_verified": False,
         "failure_categories": {},
+        "registered": None,
+        "registration_path": None,
+        "covered_by_parent": None,
+        "nested_folders": [],
+        "last_indexed_at": None,
+        "records": [] if include_files else None,
+        "folder_available": None,
     }
     if not db.is_file():
         return result
@@ -70,17 +77,31 @@ def snapshot(db_path, directory=None):
                 )
             }
             journal = "sync_state" in tables
+            journal_columns = (
+                {row[1] for row in conn.execute("PRAGMA table_info(sync_state)")}
+                if journal
+                else set()
+            )
+            receipt_columns = ",".join(
+                "s." + name + " AS " + name
+                if name in journal_columns
+                else "NULL AS " + name
+                for name in ("remote_id", "reason")
+            )
             query = (
                 (
-                    "SELECT f.path,f.root_id,f.sha256,s.status,s.content_hash,s.error "
+                    "SELECT f.path,f.root_id,f.sha256,f.indexed_at,s.status,s.content_hash,s.error,"
+                    + receipt_columns
+                    + " "
                     "FROM files f LEFT JOIN sync_state s ON s.path=f.path AND s.root_id=f.root_id"
                 )
                 if journal
                 else (
-                    "SELECT path,root_id,sha256,NULL AS status,NULL AS content_hash,NULL AS error FROM files"
+                    "SELECT path,root_id,sha256,indexed_at,NULL AS status,NULL AS content_hash,NULL AS error,NULL AS remote_id,NULL AS reason FROM files"
                 )
             )
             counts = Counter()
+            per_root = {key: Counter() for key in related}
             failures = Counter()
             indexed = changed = 0
             for row in conn.execute(query):
@@ -93,8 +114,24 @@ def snapshot(db_path, directory=None):
                 ):
                     continue
                 indexed += 1
+                if row["indexed_at"] and (
+                    result["last_indexed_at"] is None
+                    or row["indexed_at"] > result["last_indexed_at"]
+                ):
+                    result["last_indexed_at"] = row["indexed_at"]
+                if include_files:
+                    result["records"].append(
+                        {
+                            "path": str(path),
+                            "hash": row["sha256"],
+                            "status": row["status"],
+                            "remote_id": row["remote_id"],
+                            "reason": row["reason"],
+                        }
+                    )
                 status = row["status"] if row["status"] is not None else "unrecorded"
                 counts[status if status in STATES else "unknown"] += 1
+                per_root[row["root_id"]][status if status in STATES else "unknown"] += 1
                 if status == "failed":
                     raw = row["error"]
                     try:
@@ -125,10 +162,102 @@ def snapshot(db_path, directory=None):
                 registered_roots=len(related),
                 statuses={key: counts[key] for key in STATES} if journal else None,
                 changed_metadata=changed if journal else None,
+                registered=target in roots.values() if target else None,
+                registration_path=str(
+                    max(
+                        (
+                            root
+                            for root in roots.values()
+                            if target and within(target, root)
+                        ),
+                        key=lambda root: len(root.parts),
+                    )
+                )
+                if any(target and within(target, root) for root in roots.values())
+                else None,
+                covered_by_parent=any(
+                    target != root and within(target, root) for root in roots.values()
+                )
+                if target
+                else None,
+                nested_folders=[
+                    {
+                        "path": str(root),
+                        "indexed": sum(per_root[key].values()),
+                        "completed": per_root[key]["completed"] if journal else None,
+                    }
+                    for key, root in sorted(
+                        related.items(), key=lambda item: str(item[1])
+                    )
+                    if target is not None and root != target and within(root, target)
+                ],
             )
     except (sqlite3.Error, OSError, ValueError):
         result["database"] = "unavailable"
     return result
+
+
+def folder_paragraph(facts):
+    """Describe registration and saved processing evidence without implying a cloud probe.
+
+    Completion is written only after summary/vector persistence succeeds. Counts
+    describe indexed records, not a fresh scan or a stored folder-level summary.
+    Unknown and empty histories must never be presented as a fully synced folder.
+    """
+    if facts["database"] != "available" or not facts["registered_roots"]:
+        return paragraph(facts)
+    label = Path(facts["directory"]).name if facts["directory"] else "Your workspace"
+    if facts["registered"]:
+        text = f"{label} is registered with Searchify."
+    elif facts["covered_by_parent"]:
+        text = f"{label} is covered by a registered parent folder, rather than registered separately."
+    elif facts["directory"]:
+        text = f"{label} is not registered itself, but it contains registered folders."
+    else:
+        text = "These are the saved records for your registered folders."
+    states = facts["statuses"]
+    if states is None:
+        text += f" There are {facts['indexed']} indexed files, but summary and upload counts are unknown because processing history is unavailable."
+    elif not facts["indexed"]:
+        text += " No files have been indexed here yet, so I cannot confirm any summaries or uploads."
+    else:
+        text += (
+            f" Of {facts['indexed']} indexed files, {states['completed']} have completed "
+            "summarization and syncing according to saved records"
+            f", {states['failed']} failed, and {states['pending'] + states['processing']} are waiting or in progress."
+        )
+        other = facts["indexed"] - sum(
+            states[key] for key in ("completed", "failed", "pending", "processing")
+        )
+        if other:
+            text += f" Another {other} have no confirmed completed sync."
+        if facts["changed_metadata"]:
+            text += f" {facts['changed_metadata']} files have changed in the index since processing and need another check."
+    incomplete = [
+        row
+        for row in facts["nested_folders"]
+        if not row["indexed"] or row["completed"] != row["indexed"]
+    ]
+    if incomplete:
+        descriptions = [
+            f"{Path(row['path']).relative_to(facts['directory'])} ({row['completed'] if row['completed'] is not None else 'unknown'} of {row['indexed']} indexed files completed)"
+            for row in incomplete[:3]
+        ]
+        text += (
+            " Nested registered folders without confirmed full completion: "
+            + "; ".join(descriptions)
+            + "."
+        )
+        if len(incomplete) > 3:
+            text += f" {len(incomplete) - 3} more nested registrations also need checking; use /details."
+        text += " Nested registrations require separate scoped syncs."
+    text += (
+        " I haven't checked the live cloud database or scanned for new files. "
+        "Sync saves file summaries and search information, not copies of the original files."
+    )
+    if facts.get("folder_available") is False:
+        text += " The folder is no longer available at this path; these records may refer to its previous location."
+    return text
 
 
 def paragraph(facts):

@@ -1,0 +1,63 @@
+SYNTHETIC PRESENTATION FIXTURES — not current workspace or Supabase observations
+
+SEARCHIFY · COMPLETE STATUS
+Folder:                  /synthetic/Searchify
+
+LOCAL STORAGE
+Registration:            Registered
+Registered root:         /synthetic/Searchify
+Local index:             SQLite · file metadata
+Indexed files:           1
+Eligible files:          Not checked; source scan not authorized
+Recorded completed:      0
+Pending:                 1
+In progress:             0
+Failed:                  0
+Skipped:                 0
+
+CLOUD STORAGE
+Provider:                Supabase
+Connection:              Read succeeded
+Last verified:           2026-12-07T00:00:00+00:00
+Live verification:       live observation
+Visible cloud records:   0
+Verified synced files:   0
+Not visible / mismatch:  1 / 0
+Embedding availability:  0 indexed files passed compatible vector metadata checks
+Local/cloud mismatch:    No discrepancy in recorded completions
+
+STORAGE DETAILS
+Original files:          Local only · not cloud backups
+File summaries:          Supabase · 0 visible rows; no SQLite text copies
+Embeddings:              Supabase when successfully written
+
+FILES
+Filename                         Local status                    Cloud status
+notes.md                         Pending                         Not visible
+
+WHAT THIS MEANS
+Local completion is historical. Cloud verification compares indexed versions; source files were
+not rescanned.
+No visible cloud file row matched this indexed path. This fixture does not prove deletion.
+No visible cloud records were returned. Ownership, permissions and filters can affect
+visibility.
+
+Next: All 1 indexed paths shown. Review account, scope and recorded reasons before choosing any
+recovery action.
+SEARCH RESULTS
+Query:                   Find a file explaining vector databases
+Search:                  Meaning · 1 possible match
+Source:                  saved descriptions inside /synthetic/Searchify
+
+FILES
+#    Filename             Location             Saved description
+1    notes.md             /synthetic/Searchif  Synthetic notes about vector indexes and
+                          y/notes.md           similarity search.
+
+WHAT THIS MEANS
+These are possible matches, rather than a confirmed identification.
+Original file contents were not read; the index may be incomplete or out of date.
+Folders you haven’t added aren’t covered. Type /scan to choose a separately approved content
+review.
+Stored-summary/ranking evidence only; original file contents were not read.
+Conversation summary saved locally.

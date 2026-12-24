@@ -2,8 +2,9 @@
 CLI Workspace Module - Read-Only Dashboard and Directory Listing
 
 This module implements the `searchify status`, `searchify dirs`, and welcome
-commands. All operations are read-only - no data is initialized, indexed,
-or processed.
+commands. File/index/cloud-data operations are read-only. Interactive live status
+may separately offer consented authentication that updates session/keyring state;
+it never starts indexing or synchronization.
 
 Commands:
 - status: Comprehensive health and sync status dashboard
@@ -79,8 +80,43 @@ def status(args):
     Returns:
         Exit code (0=OK, 1=database unavailable)
     """
+    if getattr(args, "live", False):
+        from searchify.cli.cloud_connection import check_live
+        from searchify.cli.status_report import render_live
+        from searchify.core.directory_discovery import permitted
+
+        directory = getattr(args, "directory", None)
+        if getattr(args, "offline", False) or getattr(args, "recorded", False):
+            line(
+                "Live verification needs a network connection and cannot use --offline or --recorded. Nothing was checked."
+            )
+            return 2
+        if not directory:
+            line("Choose a folder: searchify status --live --directory PATH --no-scan")
+            return 2
+        if not permitted(Path(directory).expanduser().absolute()):
+            line(
+                "That path is protected or a symbolic link. No cloud check was started."
+            )
+            return 1
+        db, _ = local_paths()
+        result = check_live(db, directory)
+        try:
+            result["local"]["folder_available"] = Path(directory).expanduser().is_dir()
+        except OSError:
+            pass
+        render_live(result, show_files=getattr(args, "files", False))
+        return 1 if result["cloud_records"] is None else 0
+
+    if getattr(args, "files", False):
+        line(
+            "Per-file cloud reconciliation requires --live --directory PATH --no-scan. Nothing was checked."
+        )
+        return 2
+
     if getattr(args, "directory", None) is not None or getattr(args, "recorded", False):
         from searchify.cli import presentation as ui
+        from searchify.cli.status_report import nested_notes, report_sections
         from searchify.core.directory_discovery import permitted
         from searchify.services.sync_status import paragraph, snapshot
 
@@ -92,33 +128,59 @@ def status(args):
             return 1
         db, _ = local_paths()
         with ui.activity("Reading saved progress without scanning source files"):
-            facts = snapshot(db, directory)
-        rows = [
-            (key.replace("_", " ").capitalize(), str(value))
-            for key, value in (facts["statuses"] or {}).items()
-        ]
+            from searchify.ai.status_components import pending_active
+
+            facts = snapshot(db, directory, include_files=pending_active())
+        if directory:
+            try:
+                facts["folder_available"] = Path(directory).expanduser().is_dir()
+            except OSError:
+                pass
+        from searchify.ai.status_components import active as complete_status
+
         ui.report(
-            "RECORDED SYNC PROGRESS",
-            summary=(
-                ("Folder", facts["directory"] or "All folders added to Searchify"),
+            "SEARCHIFY · COMPLETE STATUS"
+            if complete_status()
+            else "RECORDED SYNC PROGRESS",
+            summary=(("Folder", facts["directory"] or "All registered folders"),),
+            sections=report_sections(facts),
+            columns=("Filename", "Recorded local state") if pending_active() else (),
+            rows=tuple(
+                (row["path"], row["status"])
+                for row in facts.get("records", ())
+                if row.get("status") in ("pending", "processing")
+            )
+            if pending_active()
+            else (),
+            coverage=(
+                ("operation", "recorded-status"),
                 (
-                    "Indexed records",
-                    str(facts["indexed"])
-                    if facts["indexed"] is not None
+                    "indexed_files",
+                    str(facts.get("indexed"))
+                    if facts.get("indexed") is not None
                     else "unknown",
                 ),
+                (
+                    "recorded_completed",
+                    str((facts.get("statuses") or {}).get("completed", "unknown")),
+                ),
+                ("directory", facts["directory"] or "all folders"),
             ),
-            columns=("Last recorded state", "Files"),
-            rows=rows,
-            paragraph=paragraph(facts),
-            notes=(paragraph(facts),)
-            if facts["database"] != "available"
-            or facts["statuses"] is None
-            or not facts["registered_roots"]
-            else (
-                "Local history only; the current online database count has not been verified.",
-                "Saved descriptions and search information are not original-file backups. No sync was started or source files opened.",
+            extra_details=tuple(
+                f"{row['path']}: {row['completed'] if row['completed'] is not None else 'unknown'} of {row['indexed']} indexed files recorded as completed."
+                for row in facts["nested_folders"]
             ),
+            notes=(
+                (paragraph(facts),)
+                if facts["database"] != "available"
+                or facts["statuses"] is None
+                or not facts["registered_roots"]
+                else (
+                    "Local history only; the current online database count has not been verified.",
+                    "Saved descriptions and search information are not original-file backups. No sync was started or source files opened.",
+                )
+            )
+            + nested_notes(facts),
             next_step="Ask what sync does, or check searchify help status for read-only status options.",
         )
         return 1 if facts["database"] == "unavailable" else 0
@@ -133,6 +195,89 @@ def status(args):
     except (sqlite3.Error, OSError, ValueError):
         line("Local database: unavailable or incompatible; no data was changed.")
         return 1
+    from searchify.cli.output import is_interactive
+
+    if is_interactive():
+        from searchify.cli import presentation as ui
+        from searchify.ui.reporting import StatusText as S
+
+        policy = snapshot.get("ai_policy") or {}
+        ui.report(
+            "SEARCHIFY STATUS",
+            sections=(
+                (
+                    "Local storage",
+                    (
+                        ("Local database", snapshot["local_database"]),
+                        (
+                            "Registered folders",
+                            len(snapshot["directories"])
+                            if snapshot["local_database"] != "unavailable"
+                            else "Unknown",
+                        ),
+                        ("Indexed files", snapshot["indexed_files"]),
+                        (
+                            "Recorded completed",
+                            S(
+                                snapshot["statuses"].get("completed", "Unknown"),
+                                "recorded",
+                            ),
+                        ),
+                        (
+                            "Pending / failed",
+                            S(
+                                f"{snapshot['statuses'].get('pending', 'Unknown')} / {snapshot['statuses'].get('failed', 'Unknown')}",
+                                "pending",
+                            ),
+                        ),
+                        ("Last sync", snapshot["last_sync"] or "No local history"),
+                    ),
+                ),
+                (
+                    "Cloud storage",
+                    (
+                        ("Provider", "Supabase"),
+                        (
+                            "Folder verification",
+                            S(
+                                "Not checked; connectivity is not file verification",
+                                "unknown",
+                            ),
+                        ),
+                    ),
+                ),
+                (
+                    "AI and privacy",
+                    (
+                        ("Global policy", policy.get("global_policy", "Unknown")),
+                        ("Cloud AI access", policy.get("cloud_access", "Unknown")),
+                    ),
+                ),
+                (
+                    "Services",
+                    tuple(
+                        (name, value["status"])
+                        for name, value in snapshot["providers"].items()
+                    ),
+                ),
+                (
+                    "Registered folders",
+                    tuple(
+                        (str(n), directory["path"])
+                        for n, directory in enumerate(snapshot["directories"], 1)
+                    ),
+                ),
+            ),
+            columns=("AI role", "Provider", "Mode", "Availability"),
+            table_title="AI roles",
+            rows=policy.get("roles", ()),
+            notes=tuple(snapshot["errors"])
+            + (
+                "No indexing, summarization, embedding generation or synchronization was started.",
+            ),
+            next_step="Use searchify status --directory PATH --live --no-scan for approved live file verification.",
+        )
+        return 1 if snapshot["local_database"] == "unavailable" else 0
     line("SEARCHIFY STATUS")
     from searchify.cli.ai_policy import render
 

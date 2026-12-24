@@ -1,7 +1,10 @@
-# Local SQLite metadata index and compatibility command entry point.
-# FileRegistry/Scanner provide the current indexing workflow; older helpers remain
-# available here. SummaryService uses resolve_indexed_file to validate registered
-# identities before extraction. No new source-content cache is created.
+"""Maintain local SQLite inventory and compatibility indexing entry points.
+
+index_all delegates change detection to Scanner and persistence to
+FileRegistry. Older helpers remain for compatibility. SummaryService uses
+resolve_indexed_file to revalidate a registered file identity before reading;
+neither filename search nor this inventory provides a source-content cache.
+"""
 
 import argparse
 import hashlib
@@ -38,8 +41,17 @@ SKIP_DIRS = {
 }
 
 
-# Open a writable metadata connection; callers own commit and close lifetimes.
 def connect(db_path=None):
+    """Open a writable metadata connection; the caller must commit and close it.
+
+    Args:
+        db_path: Optional database path; defaults to the configured DB_PATH.
+
+    Returns:
+        Connection with named-column rows, WAL, foreign keys and secure_delete.
+        Creates the parent directory as a side effect. Unlike FileRegistry's
+        read-only connections, this helper must not be used for no-write probes.
+    """
     path = Path(db_path or DB_PATH)
     path.parent.mkdir(parents=True, exist_ok=True)
 
@@ -54,8 +66,15 @@ def connect(db_path=None):
     return conn
 
 
-# Create root/file tables and indexes, then remove any legacy source cache.
 def initialize(db_path=None):
+    """Create local inventory schema, then purge any legacy source-text FTS cache.
+
+    Args:
+        db_path: Optional target database path.
+
+    Writes tables/indexes and may run legacy-cache cleanup. This is not a
+    read-only availability check; dry-run and diagnostics avoid initialization.
+    """
     with closing(connect(db_path)) as conn, conn:
         # Absolute paths identify local files. Root deletion cascades metadata
         # removal through foreign keys without touching original files.
@@ -72,7 +91,7 @@ def initialize(db_path=None):
                 name TEXT NOT NULL,
                 extension TEXT,
                 size INTEGER,
-                mtime_ns INTEGER,
+                mtime_ns INTEGER, 
                 sha256 TEXT,
                 indexed_at TEXT,
                 last_seen_scan TEXT,
@@ -332,52 +351,87 @@ def index_directory(conn, root_id, root_path):
         print(f"Removed missing files: {len(stale_files)}")
 
 
-def index_all():
-    """Refresh metadata using the same directory-specific scanner as sync."""
-    from searchify.core.file_registry import FileRegistry
+def refresh_registered(registry, root_ids=None):
+    """Refresh registered inventory through the existing scanner and journal.
+
+    Callers hold ``registry.lock()``. ``root_ids`` can scope work to registered
+    roots while Scanner still respects ownership boundaries from nested roots.
+    This performs metadata indexing only; it does not run AI or remote writes.
+    """
     from searchify.core.scanner import Scanner
+
+    registry.initialize()
+    if not registry.directories():
+        return None
+    previous = registry.states()
+    entries, metrics, _ = Scanner(registry).scan(root_ids=root_ids)
+    registry.refresh(entries)
+    for entry in entries:
+        if entry.get("synthetic"):
+            continue
+        old = previous.get(entry["path"], {})
+        status = (
+            "unavailable"
+            if entry["change"] == "deleted"
+            else "skipped"
+            if not entry["eligible"]
+            else "pending"
+            if entry["change"] != "unchanged"
+            else old.get("status", "pending")
+        )
+        registry.save_state(
+            entry,
+            status,
+            error=old.get("error") if entry["change"] == "unchanged" else None,
+        )
+    return entries, metrics
+
+
+def index_all():
+    """Refresh every registered root without AI or remote writes.
+
+    Holds the existing workspace lock and records pending/skipped/unavailable
+    file states. Matching unchanged entries retain their processing status.
+    """
+    from searchify.core.file_registry import FileRegistry
 
     registry = FileRegistry(DB_PATH)
     with registry.lock():
-        registry.initialize()
-        if not registry.directories():
+        result = refresh_registered(registry)
+        if result is None:
             print("No directories registered yet.")
             return
-        previous = registry.states()
-        entries, metrics, _ = Scanner(registry).scan()
-        registry.refresh(entries)
-        for entry in entries:
-            if entry.get("synthetic"):
-                continue
-            old = previous.get(entry["path"], {})
-            status = (
-                "unavailable"
-                if entry["change"] == "deleted"
-                else "skipped"
-                if not entry["eligible"]
-                else "pending"
-                if entry["change"] != "unchanged"
-                else old.get("status", "pending")
-            )
-            registry.save_state(
-                entry,
-                status,
-                error=old.get("error") if entry["change"] == "unchanged" else None,
-            )
+        _, metrics = result
         print(
             "Metadata refreshed: "
             + ", ".join(f"{key}: {value}" for key, value in metrics.items())
         )
 
 
-def search_files(query, limit=10, details=False):
-    """Search indexed names without initializing data or reading original contents."""
+def search_files(query, limit=10, details=False, directory=None):
+    """Search eligible indexed filenames and recheck candidates against local rules.
+
+    Args:
+        query: Text tokenized into bound substring parameters, matched with OR.
+        limit: Maximum accepted matches to display; CLI callers validate bounds.
+        details: Expand terminal evidence after the compact result when True.
+        directory: Optional folder restricting matches to itself/descendants.
+
+    Prints results and, in interactive mode, records a bounded presentation report.
+    It returns no result collection. Matching scope/rules/availability is checked
+    before applying the display limit. Source contents are not opened, missing
+    storage is not initialized, and saved rows may lag filesystem changes.
+    """
     # Tokenize user input into bound substring parameters, then recheck current
     # filesystem availability and directory rules before displaying matches.
     from searchify.cli import output
     from searchify.cli import presentation as ui
     from searchify.cli.conversation import FileReference
+    from searchify.core.directory_discovery import permitted
 
+    scope = Path(directory).expanduser().absolute() if directory else None
+    if scope is not None and (not permitted(scope) or not scope.is_dir()):
+        raise ValueError("The requested search folder is unavailable or protected.")
     terms = re.findall(r"[\w+-]+", query)
     if not terms:
         print("Please provide a searchable query.")
@@ -416,7 +470,9 @@ def search_files(query, limit=10, details=False):
             path = Path(row["path"])
             root = Path(row["root_path"])
             if (
-                path.is_symlink()
+                (scope is not None and not path.is_relative_to(scope))
+                or not permitted(path)
+                or path.is_symlink()
                 or not path.is_file()
                 or not path.resolve().is_relative_to(root.resolve())
             ):
@@ -439,6 +495,7 @@ def search_files(query, limit=10, details=False):
             coverage=(
                 ("search_mode", "filenames"),
                 ("registered_roots", str(len(rules))),
+                *(((("folder", str(scope)),)) if scope else ()),
             ),
             summary=(
                 ("Query", query),

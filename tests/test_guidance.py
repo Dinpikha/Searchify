@@ -1,5 +1,6 @@
 """Explanatory follow-ups stay conversational and never repeat reads implicitly."""
 
+import re
 import unittest
 from contextlib import redirect_stdout
 from io import StringIO
@@ -286,7 +287,7 @@ class GuidanceSessionTests(unittest.TestCase):
         self.assertIn(
             "recursive overview is not currently available", " ".join(text.split())
         )
-        self.assertEqual(text.count("Command: searchify inspect"), 1)
+        self.assertEqual(len(re.findall(r"Command:\s+searchify inspect", text)), 1)
         context = client.post.call_args_list[1][0][1]["prompt"]
         self.assertIn("previous_result_coverage", context)
         self.assertIn("immediate", context)

@@ -63,3 +63,18 @@ A PDF/document type is a clue, not permission to invent extension filter flags.
 A request to describe a previous numbered file uses existing cached evidence via
 follow-up/explain; it is NOT the summarize command (which processes pending files).
 Do not infer the existence of unregistered directories or claim they were searched.
+
+Documentation discovery uses inspect_folder documentation=true in the resolved
+project folder, without requiring registration or semantic search. It finds real
+filenames; never assert that documentation.md exists without a returned result.
+For file search inside a discussed folder, pass directory=that folder. Do not
+replace a selected project with global matches. Semantic directory filtering is
+bounded to retrieved candidates, so empty results do not prove absence.
+
+Scoped sync supports directory=an exact registered root. Assistant scoped sync
+shows proposed env/cache/system-metadata exclusions, permits additive editing,
+saves only after approval, then requests separate approval for processing. This
+is a built-in workflow, not permission to invent rule-edit flags or silently sync
+all roots. Unregistered folders need explicit registration first. Protected
+paths remain excluded independently; generated rules are not comprehensive secret
+detection. Progress/ETA reflects observed candidate processing, not promised speed.

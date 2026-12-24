@@ -10,10 +10,12 @@ from searchify.cli.actions import Proposal, action_from_data
 
 def directory_subject(meaning):
     # An explicit directory is authoritative; scope qualifies file/workspace subjects.
+    """Prefer an explicit directory subject; otherwise use the request’s directory scope."""
     return meaning.subject if meaning.subject.kind == "directory" else meaning.scope
 
 
 def directory_target(meaning: Understanding, context):
+    """Resolve known directory references from context without scanning the filesystem."""
     subject = directory_subject(meaning)
     if subject is None or subject.reference == "current":
         return "."
@@ -27,6 +29,7 @@ def directory_target(meaning: Understanding, context):
 
 
 def capability_id(value, handbook):
+    """Match an explanation target against real capability names and aliases only."""
     if not value:
         return None
     label = value.casefold().strip()
@@ -58,6 +61,47 @@ def answer_or_plan(meaning, context, handbook):
         return Proposal(intent="unsupported")
     if meaning.request_type == "clarification" or goal == "clarify":
         return Proposal(intent="clarification", question=meaning.question)
+    if "sync_rule_review" in meaning.information_needed:
+        target = (
+            directory_target(meaning, context) if directory_subject(meaning) else None
+        )
+        if not target:
+            return Proposal(
+                intent="clarification",
+                question="Which registered folder should I prepare rules for and sync?",
+            )
+        return Proposal(
+            intent="command", action=action_from_data("sync", {"directory": target})
+        )
+    if "documentation_files" in meaning.information_needed:
+        if "immediate_only" in meaning.limits:
+            return Proposal(
+                intent="clarification",
+                question="Documentation lookup checks names inside documentation folders too. May I check those folders, or should I list only the top level?",
+            )
+        target = directory_target(meaning, context) or "."
+        return Proposal(
+            intent="command",
+            action=action_from_data(
+                "inspect_folder",
+                {
+                    "directory": target,
+                    "documentation": True,
+                    "read_contents": "source_evidence" in meaning.information_needed,
+                },
+            ),
+        )
+    if "content_review" in meaning.information_needed:
+        return Proposal(
+            intent="command",
+            action=action_from_data(
+                "inspect_folder",
+                {
+                    "directory": directory_target(meaning, context) or ".",
+                    "read_contents": True,
+                },
+            ),
+        )
     if "sync_status" in meaning.information_needed and goal != "workflow":
         if kind == "file":
             return Proposal(
@@ -230,6 +274,13 @@ def answer_or_plan(meaning, context, handbook):
 
 def allowed_actions(meaning, handbook):
     """Semantic compatibility is enforced again by trusted code, not just prompts."""
+    if "sync_rule_review" in meaning.information_needed:
+        return {"sync"}
+    if (
+        "documentation_files" in meaning.information_needed
+        or "content_review" in meaning.information_needed
+    ):
+        return {"inspect_folder"}
     if (
         meaning.response_mode == "guidance"
         or "conversation_history" in meaning.information_needed
@@ -242,7 +293,9 @@ def allowed_actions(meaning, handbook):
         "unsupported",
     ):
         return set()
-    if "sync_status" in meaning.information_needed and meaning.goal != "workflow":
+    if {"sync_status", "live_cloud_status"}.intersection(
+        meaning.information_needed
+    ) and meaning.goal != "workflow":
         return (
             {"status"} if meaning.subject.kind in ("directory", "workspace") else set()
         )

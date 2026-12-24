@@ -12,8 +12,12 @@ version = "0.1.0"
 requires-python = ">=3.10"
 dependencies = ["python-dotenv", "supabase", "keyring", "rich"]
 
+[project.optional-dependencies]
+web = ["fastapi>=0.110", "uvicorn>=0.27"]
+
 [project.scripts]
 searchify = "searchify.__main__:main"
+searchify-web = "searchify.web_api:main"
 
 [tool.setuptools.packages.find]
 include = ["searchify*"]

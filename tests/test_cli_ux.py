@@ -73,7 +73,7 @@ class HomeTests(unittest.TestCase):
                  patch('searchify.core.scanner.extract_content', side_effect=AssertionError('source read')), \
                  redirect_stdout(io.StringIO()) as output:
                 self.assertEqual(workspace.welcome(SimpleNamespace()), 0)
-            self.assertIn('not created yet', output.getvalue())
+            self.assertIn('No folders added yet', output.getvalue())
             self.assertFalse(db.exists())
             self.assertEqual(list(base.iterdir()), [])
 
@@ -162,9 +162,11 @@ class GuideTests(unittest.TestCase):
             display.final_summary({'report': {'counts': {'completed': 1, 'failed': 1, 'stale': 0, 'skipped': 2}, 'run_errors': []}})
         text = output.getvalue()
         self.assertNotIn('private-file.txt', text)
-        self.assertIn('SYNC NEEDS ATTENTION', text)
+        self.assertIn('SYNC SUMMARY', text)
+        self.assertIn('Failed:', text)
+        self.assertIn('STORAGE DETAILS', text)
         self.assertIn('searchify report --verbose', text)
-        self.assertLessEqual(len(text.splitlines()), 4)
+        self.assertLessEqual(len(text.splitlines()), 32)
 
     def test_small_terminal_wraps_home_and_help_without_color(self):
         from rich.console import Console

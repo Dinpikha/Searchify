@@ -1,0 +1,5 @@
+Local Ollama; synthetic context only; no command execution or database access.
+1. Original question about understanding the complete Searchify directory: PASS inspect_folder documentation=true
+2. Correction asking for a file explaining the selected directory: PASS inspect_folder documentation=true
+3. Find project documentation without reading file contents: PASS inspect_folder documentation=true
+3/3 passed.

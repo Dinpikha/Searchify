@@ -48,8 +48,12 @@ INFORMATION = (
     "none",
     "known_state",
     "sync_status",
+    "live_cloud_status",
+    "sync_rule_review",
     "capability_docs",
     "directory_metadata",
+    "documentation_files",
+    "content_review",
     "indexed_metadata",
     "source_evidence",
     "cached_results",
@@ -61,7 +65,14 @@ INFORMATION = (
 
 
 def prompt_text(name):
-    if name not in ("intent", "planner"):
+    """Load only the bundled, allowlisted planning instruction files."""
+    if name not in (
+        "intent",
+        "planner",
+        "routing",
+        "interpretation",
+        "workflow_arguments",
+    ):
         raise PlanError("Unknown planning instructions.")
     return (
         files("searchify.ai")
@@ -72,17 +83,27 @@ def prompt_text(name):
 
 @dataclass(frozen=True)
 class Subject:
+    """Represent a schema-validated entity reference such as cwd, path or result number."""
+
     kind: str
     reference: str = "none"
     value: str | None = None
     number: int | None = None
 
     def data(self):
+        """Serialize the typed value while omitting optional fields that were not supplied."""
         return {key: value for key, value in asdict(self).items() if value is not None}
 
 
 @dataclass(frozen=True)
 class Understanding:
+    """Carry interpreted intent, scope, format and access restrictions into planning.
+
+    These fields guide compatible capability selection; they are not proof of
+    user authorization or observed file contents. Deterministic checks enforce
+    supported actions and current restrictions before dispatch.
+    """
+
     request_type: str
     goal: str
     subject: Subject
@@ -95,6 +116,7 @@ class Understanding:
     requested_depth: str = "unspecified"
 
     def data(self):
+        """Serialize the typed value while omitting optional fields that were not supplied."""
         value = {
             "request_type": self.request_type,
             "goal": self.goal,
@@ -117,6 +139,7 @@ class Understanding:
 
     @property
     def summary(self):
+        """Build a short display label from validated goal and subject information."""
         if self.goal == "workflow":
             return "Carry out the requested steps in order"
         label = self.subject.value or (
@@ -131,6 +154,7 @@ class Understanding:
 
 
 def _subject(value, scope=False):
+    """Validate reference types and require the fields appropriate to each subject shape."""
     if (
         not isinstance(value, dict)
         or set(value) - {"kind", "reference", "value", "number"}
@@ -159,6 +183,7 @@ def _subject(value, scope=False):
 
 
 def understanding_from_data(value):
+    """Reject unknown intent fields and construct the typed interpretation used by planning."""
     required = {"request_type", "goal", "subject", "information_needed"}
     if (
         not isinstance(value, dict)
@@ -218,7 +243,9 @@ def understanding_from_data(value):
     if (
         value["goal"] == "clarify" or value["request_type"] == "clarification"
     ) and not question:
-        raise PlanError("Clarification requires a focused question.")
+        raise PlanError(
+            "I couldn’t understand that request clearly. Could you rephrase it? Nothing was run."
+        )
     if question and value["goal"] != "clarify":
         raise PlanError("Only a clarification can ask for missing information.")
     if "none" in needed and len(needed) > 1:
@@ -263,7 +290,10 @@ def understanding_from_data(value):
 
 
 def understanding_schema():
+    """Generate the closed interpretation schema supplied to local structured inference."""
+
     def shape(references, kinds=SUBJECTS, extra=None):
+        """Build one strict subject variant without permitting additional model-generated fields."""
         properties = {
             "kind": {"enum": list(kinds)},
             "reference": {"enum": list(references)},
@@ -332,10 +362,19 @@ def understanding_schema():
 
 
 class IntentInterpreter:
+    """Turn local structured inference into typed meaning with deterministic guards.
+
+    The injected generator makes unit tests independent of a model runtime.
+    Malformed output fails validation; current explicit restrictions and format
+    requests are applied after inference rather than delegated entirely to it.
+    """
+
     def __init__(self, generate: Callable[[dict, str, str], dict]):
+        """Inject structured generation so interpretation can be tested without a running model."""
         self.generate = generate
 
     def interpret(self, request, context, handbook, spelling_hint):
+        """Interpret the current turn, then apply deterministic presentation and access-limit checks."""
         prompt = json.dumps(
             {
                 "application": "Searchify, a local-first file companion",
@@ -357,7 +396,11 @@ class IntentInterpreter:
         from searchify.ai.request_limits import LIMITS, explicit_limits
 
         meaning = understanding_from_data(
-            self.generate(understanding_schema(), prompt_text("intent"), prompt)
+            self.generate(
+                understanding_schema(),
+                prompt_text("intent"),
+                prompt,
+            )
         )
         from searchify.ai.response_style import requested_format
 

@@ -19,22 +19,31 @@ LIST_FIELDS = ("topics", "outcomes", "directories", "restrictions")
 
 
 def canonical_id(value):
+    """Validate chat identifiers before using them in queries or resume links."""
     if type(value) is not str:
         raise ValueError("Invalid chat ID.")
     return str(UUID(value))
 
 
 def database_path(workspace_db):
+    """Keep optional chat summaries in a separate SQLite file beside the workspace database."""
     path = Path(workspace_db).expanduser().absolute()
     return path.with_name(path.name + ".chats.sqlite")
 
 
 @dataclass(frozen=True)
 class ChatPolicy:
+    """Validate serialized-character budgets for session context and saved summaries.
+
+    These limits count JSON characters, not model tokens. Summary detail may be
+    omitted to fit; current critical paths must remain intact or context fails.
+    """
+
     context_chars: int = 12000
     summary_chars: int = 6000
 
     def __post_init__(self):
+        """Reject invalid or inconsistent context and summary character budgets centrally."""
         if (
             type(self.context_chars) is not int
             or type(self.summary_chars) is not int
@@ -46,6 +55,7 @@ class ChatPolicy:
 
     @classmethod
     def from_settings(cls, settings):
+        """Validate configured character limits before creating the session’s memory policy."""
         try:
             context = int(settings.CHAT_CONTEXT_CHARS)
             summary = int(settings.CHAT_SUMMARY_CHARS)
@@ -65,6 +75,7 @@ class ChatPolicy:
 
 
 def clean(value, size=300):
+    """Redact credential-like values and terminal controls before bounding stored display text."""
     text = literal(value)
     text = re.sub(
         r"(?i)\b(password|token|api[_ -]?key|secret|credential)\s*(?::|=|\bis\b)\s*[\"']?[^\s,;]+",
@@ -76,10 +87,12 @@ def clean(value, size=300):
 
 
 def encoded(value):
+    """Use one stable JSON encoding for reproducible serialized-character budget checks."""
     return json.dumps(value, ensure_ascii=True, sort_keys=True)
 
 
 def validate_summary(value):
+    """Enforce the versioned summary-only schema and redact accepted strings again."""
     keys = {
         "version",
         "topics",
@@ -94,7 +107,9 @@ def validate_summary(value):
     }
     if (
         not isinstance(value, dict)
-        or set(value) != keys
+        or not keys
+        <= set(value)
+        <= keys | {"review_refs", "search_context", "conversation_context"}
         or type(value["version"]) is not int
         or value["version"] != VERSION
     ):
@@ -143,15 +158,42 @@ def validate_summary(value):
         if type(value[key]) is not int or value[key] < 0:
             raise ValueError("Invalid summary counters.")
         result[key] = value[key]
+    if "review_refs" in value:
+        from searchify.core.review_evidence import record, restore
+
+        refs = value["review_refs"]
+        if not isinstance(refs, list) or len(refs) > 5:
+            raise ValueError("Invalid saved review references.")
+        result["review_refs"] = []
+        for ref in refs:
+            path, evidence = restore(ref)
+            if literal(path) != path or literal(evidence.root) != evidence.root:
+                raise ValueError("Sensitive or unsafe saved review path.")
+            result["review_refs"].append(record(path, evidence))
+    if "search_context" in value:
+        from searchify.services.search_context import validate
+
+        result["search_context"] = validate(value["search_context"])
+    if "conversation_context" in value:
+        from searchify.services.conversation_context import ConversationContext
+
+        result["conversation_context"] = ConversationContext.from_record(
+            value["conversation_context"]
+        ).to_record(persistent=True)
     if len(encoded(result)) > HARD_LIMIT:
         raise ValueError("Saved summary is too large.")
     return result
 
 
 class RollingSummary:
-    """Structured, in-memory notes across turns; no transcript is retained here."""
+    """Accumulate bounded structured notes without retaining a raw transcript.
+
+    Only callers' compact turn/outcome strings are summarized. This is deterministic
+    note compaction, not an additional LLM call or lossless conversation memory.
+    """
 
     def __init__(self):
+        """Initialize in-memory state or the store path without persisting a chat automatically."""
         self.topics = deque(maxlen=64)
         self.outcomes = deque(maxlen=64)
         self.work = deque(maxlen=32)
@@ -163,6 +205,7 @@ class RollingSummary:
         self.historical_selected_file = None
 
     def seed(self, value):
+        """Merge saved historical notes into the rolling digest without reviving live actions."""
         value = validate_summary(value)
         for key in (*LIST_FIELDS, "work"):
             field = getattr(self, key)
@@ -174,6 +217,7 @@ class RollingSummary:
         self.omitted += value["omitted_items"]
 
     def _add(self, field, value):
+        """Deduplicate bounded note fields while preserving their most recent occurrence."""
         if value in field:
             field.remove(value)
         elif len(field) == field.maxlen:
@@ -181,6 +225,7 @@ class RollingSummary:
         field.append(value)
 
     def remember(self, request, response):
+        """Capture compact turn notes while omitting greeting-only topics from substantive history."""
         from searchify.ai.request_limits import explicit_limits
 
         self.turn_count += 1
@@ -201,6 +246,7 @@ class RollingSummary:
             )
 
     def finished(self, action, code, verified):
+        """Record trusted command outcomes and scope rather than raw source contents."""
         self.historical_pending = None
         self.historical_selected_file = None
         self._add(
@@ -216,6 +262,7 @@ class RollingSummary:
         )
 
     def snapshot(self, memory, limit):
+        """Build a bounded summary and disclose omissions when old detail must be pruned."""
         if memory.directory:
             self._add(self.directories, clean(memory.directory, 4096))
         value = {
@@ -227,6 +274,8 @@ class RollingSummary:
             "restrictions": list(self.restrictions),
             "pending_question": clean(memory.pending["question"])
             if memory.pending
+            else clean(memory.pending_review)
+            if memory.pending_review
             else self.historical_pending,
             "selected_file": clean(memory.selected_file.path, 4096)
             if memory.selected_file
@@ -234,7 +283,32 @@ class RollingSummary:
             "turn_count": self.turn_count,
             "omitted_items": self.omitted,
         }
+        from searchify.core.review_evidence import record
+
+        refs = [
+            record(ref.path, ref.review)
+            for ref in memory.review_files[:5]
+            if ref.review
+        ]
+        if refs:
+            value["review_refs"] = refs
+        from searchify.services.search_context import snapshot as search_snapshot
+
+        search_context = search_snapshot(memory.search_report)
+        if search_context is not None:
+            value["search_context"] = search_context
+        value["conversation_context"] = memory.conversation_context.to_record(
+            persistent=True, max_chars=max(1200, min(4000, limit - 600))
+        )
         while len(encoded(value)) > limit:
+            if value.get("search_context"):
+                value.pop("search_context")
+                value["omitted_items"] += 1
+                continue
+            if value.get("review_refs"):
+                value["review_refs"].pop()
+                value["omitted_items"] += 1
+                continue
             # Remove older routine detail first. Keep decisions, scope and open questions longer.
             choices = [
                 key
@@ -279,6 +353,20 @@ def bounded_context(value, budget):
             history.pop(0)
         elif value.get("results"):
             value["results"].pop()
+        elif (value.get("recent_search") or {}).get("files"):
+            value["recent_search"]["files"].pop()
+        elif len(value.get("status_evidence", [])) > 1:
+            value["status_evidence"].pop(0)
+        elif value.get("last_cloud_verification"):
+            value["last_cloud_verification"] = None
+        elif summary.get("search_context"):
+            summary.pop("search_context")
+            summary["omitted_items"] = summary.get("omitted_items", 0) + 1
+        elif summary.get("review_refs"):
+            summary["review_refs"].pop()
+            summary["omitted_items"] = summary.get("omitted_items", 0) + 1
+        elif len(value.get("review_context", {}).get("candidates", [])) > 1:
+            value["review_context"]["candidates"].pop()
         elif len(past) > 1:
             past.pop()
         elif any(
@@ -294,6 +382,12 @@ def bounded_context(value, budget):
             value["saved_chats"].pop()
         elif history:
             history.pop(0)
+        elif (value.get("conversation_context") or {}).get("recent_search_results"):
+            value["conversation_context"]["recent_search_results"].pop()
+        elif (value.get("conversation_context") or {}).get("ranked_documents"):
+            value["conversation_context"]["ranked_documents"].pop()
+        elif (value.get("conversation_context") or {}).get("evidence_references"):
+            value["conversation_context"]["evidence_references"].pop()
         else:
             # Never truncate a path into a different executable argument.
             raise ValueError(
@@ -304,6 +398,7 @@ def bounded_context(value, budget):
 
 
 def render_summary(summary):
+    """Render historical structured notes without presenting them as current file evidence."""
     value = validate_summary(summary)
     lines = []
     if value["topics"]:
@@ -340,14 +435,24 @@ def render_summary(summary):
 
 
 class ChatSummaryStore:
+    """Read optional summaries and transactionally save only consented chat notes.
+
+    Reads do not create storage. Save validates the versioned JSON payload and
+    creates a private SQLite sidecar when needed; concurrent saves to the same
+    chat ID use last-save-wins behavior. Conversation approvals are never stored.
+    """
+
     def __init__(self, path):
+        """Initialize in-memory state or the store path without persisting a chat automatically."""
         self.path = Path(path).expanduser().absolute()
 
     def _safe(self):
+        """Reject a symlink at the summary database path before opening storage."""
         if self.path.is_symlink():
             raise ValueError("Chat storage cannot be a symbolic link.")
 
     def load(self, chat_id: str | None = None) -> dict | None:
+        """Read and revalidate a saved summary through a read-only SQLite connection."""
         self._safe()
         if chat_id is not None:
             chat_id = canonical_id(chat_id)
@@ -384,6 +489,7 @@ class ChatSummaryStore:
         }
 
     def chain(self, chat_id: str | None = None, count: int = 3) -> list[dict]:
+        """Follow a bounded parent-summary chain while protecting against cycles."""
         result = []
         seen = set()
         current = self.load(chat_id)
@@ -396,6 +502,7 @@ class ChatSummaryStore:
         return result
 
     def list(self, limit=20):
+        """Read a bounded list of saved chat IDs without creating or modifying storage."""
         self._safe()
         if not self.path.is_file():
             return []
@@ -414,6 +521,7 @@ class ChatSummaryStore:
     def save(
         self, chat_id: str, parent_chat_id: str | None, summary: dict, limit: int
     ) -> None:
+        """Validate first, then create private storage and transactionally upsert only the consented summary."""
         chat_id = canonical_id(chat_id)
         parent_chat_id = canonical_id(parent_chat_id) if parent_chat_id else None
         if parent_chat_id == chat_id:

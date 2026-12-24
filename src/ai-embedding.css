@@ -1,0 +1,23 @@
+.ai-embedding-visual {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 16px 0;
+  padding: 12px 14px;
+  border: 1px solid rgba(151, 132, 211, .12);
+  border-radius: 8px;
+  background: linear-gradient(100deg, rgba(111, 81, 190, .08), rgba(64, 193, 205, .035));
+}
+.ai-embedding-visual > svg { width: min(100%, 240px); height: auto; flex: 0 1 240px; }
+.ai-embedding-visual > div { flex: 1 1 180px; display: grid; gap: 5px; }
+.ai-embedding-visual b { color: #e6def7; font-size: 13px; }
+.ai-embedding-visual span { color: #aaa6b8; font-size: 11px; line-height: 1.5; }
+.ai-core-fallback {
+  width: min(280px, 70vw);
+  aspect-ratio: 1;
+  border: 1px solid rgba(135, 114, 255, .2);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(126, 94, 255, .18), transparent 68%);
+  box-shadow: 0 0 70px rgba(105, 78, 255, .16);
+}

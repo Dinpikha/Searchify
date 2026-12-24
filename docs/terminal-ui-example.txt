@@ -1,0 +1,21 @@
+Synthetic rendering example · 80 columns
+
+  › Check live cloud counts for this folder.
+  ╭─ PLAN · LIVE CLOUD ──────────────────────────────────────────────────────╮
+  │ Operation:  Verify cloud synchronization against indexed files.          │
+  │ Folder:     /synthetic/Desktop/Searchify                                 │
+  │ Sources:    Local SQLite + owner-scoped Supabase metadata.               │
+  │ Access:     Read-only. Source files are not opened or scanned.           │
+  │ Network:    Required: read-only Supabase GETs. No AI requests.           │
+  │ Changes:    None to files or application data. Sign-in may update the    │
+  │             cached session with separate consent.                        │
+  │ Command:    searchify status --directory=/synthetic/Desktop/Searchify    │
+  │             --live --no-scan                                             │
+  ╰──────────────────────────────────────────────────────────────────────────╯
+  ╭─ CLOUD CONNECTION · SIGN-IN REQUIRED ────────────────────────────────────╮
+  │ Session:    Expired                                                      │
+  │ Provider:   Supabase                                                     │
+  │ Action:     Sign in required — awaiting your permission                  │
+  │ Result:     Cloud counts not verified                                    │
+  ╰──────────────────────────────────────────────────────────────────────────╯
+  Cancelled · No authentication attempted. Cloud counts remain unverified.

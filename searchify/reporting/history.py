@@ -7,6 +7,17 @@ from pathlib import Path
 # Return newest-name-first valid sync reports plus an invalid-file count without creating
 # any files.
 def load_reports(directory):
+    """Read newest-name-first report history and count invalid files.
+
+    Args:
+        directory: Existing or absent local report directory; never created here.
+
+    Returns:
+        A (valid, invalid_count) tuple. Valid items are (path, report) pairs.
+        Symlinks, oversized JSON and invalid counts are rejected. This is
+        structural validation, not proof of report authenticity; display code
+        must still sanitize text from saved reports.
+    """
     valid, invalid = [], 0
     for path in sorted(Path(directory).expanduser().glob("sync-*.json"), reverse=True):
         try:

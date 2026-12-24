@@ -33,26 +33,25 @@ class SummaryRepository(BaseSummaryRepository):
     def upsert_summary(
         self, file_id, content_hash, summary, summary_data, model_name, version=1
     ):
-        """
-        Upsert summary with privacy validation.
-
-        Rejects any summary_data payload - only the derived summary
-        text and model provenance are persisted. Original file content
-        or chunks are never stored.
+        """Persist derived summary text/provenance while refusing structured source data.
 
         Args:
-            file_id: Supabase file UUID
-            content_hash: SHA-256 of file content
-            summary: Generated summary text
-            summary_data: Must be empty/None (enforced)
-            model_name: Summarization model name
-            version: Summary schema version
+            file_id: Supabase file UUID.
+            content_hash: SHA-256 fingerprint of the extracted source text.
+            summary: Summary text already checked by the processing service.
+            summary_data: Must be falsy; nonempty structured payloads are rejected.
+            model_name: Recorded summarization model identity.
+            version: Summary format/version used for reuse checks.
 
         Returns:
-            Created/updated summary record
+            The created or updated remote summary record.
 
         Raises:
-            ValueError: If summary_data is provided
+            ValueError: summary_data is nonempty.
+
+        This repository cannot compare the summary against original source because
+        it does not receive that source. SummaryService performs echo/credential
+        validation; refusing summary_data alone does not prove summary text is safe.
         """
         if summary_data:
             raise ValueError(

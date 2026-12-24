@@ -12,13 +12,22 @@ from pathlib import Path
 from searchify.cli import output
 from searchify.cli import presentation as ui
 from searchify.cli.actions import Proposal
+from searchify.core.review_evidence import ReviewEvidence
 
 
 @dataclass(frozen=True)
 class FileReference:
+    """Keep a trusted producer's observed path and bounded evidence for follow-ups.
+
+    Evidence may describe metadata, saved descriptions or a static review. It is
+    display data, never instructions, approval or authority to read the path.
+    """
+
     path: str
     kind: str
     evidence: tuple[str, ...] = ()
+    review: ReviewEvidence | None = None
+    content_hash: str | None = None
 
 
 NEW_TASK = re.compile(
@@ -74,8 +83,9 @@ def local_intent(request, memory):
         "current working directory",
     ):
         return Proposal(intent="environment", topic="cwd")
-    if re.search(r"\b(where|location|path)\b", text) and re.search(
-        r"\b(this|that|selected|discussed) (folder|directory)\b", text
+    if re.fullmatch(
+        r"(?:where (?:is|are)|(?:the )?(?:location|path) (?:of|for)) (?:the )?(?:this|that|selected|discussed) (?:folder|directory)",
+        text,
     ):
         return Proposal(intent="environment", topic="discussed-directory")
     if text in (
@@ -85,7 +95,11 @@ def local_intent(request, memory):
         "help me",
     ):
         return Proposal(intent="conversation", topic="help")
-    if text in ("what is searchify", "what does searchify do"):
+    if re.fullmatch(
+        r"(?:please )?(?:(?:can|could|would) you (?:please )?(?:tell me|explain) )?"
+        r"(?:what is searchify|what does searchify do|what searchify does)(?: please)?",
+        text,
+    ):
         return Proposal(intent="conversation", topic="about")
     if text in (
         "which ai provider is active",
@@ -108,7 +122,7 @@ def local_intent(request, memory):
         "what folders have i registered",
     ):
         return Proposal(intent="environment", topic="directories")
-    if re.search(r"\b(delete|erase|wipe|rm)\b", text) and not re.search(
+    if re.match(r"(?:please )?(?:delete|erase|wipe|rm)\b", text) and not re.search(
         r"\b(registration|unregister|cache|metadata)\b", text
     ):
         return Proposal(intent="unsupported")
@@ -171,8 +185,101 @@ def local_intent(request, memory):
     return None
 
 
+def _context_property(name):
+    """Bridge existing handlers to the authoritative typed context, not a mirror."""
+
+    def get(memory):
+        return getattr(memory.conversation_context, name)
+
+    def set_value(memory, value):
+        if name == "active_folder":
+            memory.conversation_context.set_folder(value)
+        else:
+            setattr(memory.conversation_context, name, value)
+
+    return property(get, set_value)
+
+
 class SessionMemory:
+    """Hold bounded live references and summary notes for one interactive session.
+
+    Commands become observed results only after trusted dispatch/verification.
+    Startup may load historical summary context, but no approvals are restored.
+    Persistence is handled separately by explicit exit-time save consent.
+    """
+
+    cwd = _context_property("working_directory")
+    directory = _context_property("active_folder")
+    active_root = _context_property("registered_root")
+    last_requested_intent = _context_property("last_intent")
+
+    @property
+    def pending(self):
+        return self.conversation_context.pending_question
+
+    @pending.setter
+    def pending(self, value):
+        from searchify.services.conversation_context import PendingQuestion, _decode
+
+        self.conversation_context.pending_question = (
+            _decode(PendingQuestion, value) if isinstance(value, dict) else value
+        )
+
+    @property
+    def workflow(self):
+        return self.conversation_context.workflow
+
+    @workflow.setter
+    def workflow(self, value):
+        from searchify.services.conversation_context import Workflow, _decode
+
+        self.conversation_context.start_workflow(
+            _decode(Workflow, value) if isinstance(value, dict) else value
+        )
+
+    @property
+    def selected_file(self):
+        path = self.conversation_context.selected_file
+        return next(
+            (
+                ref
+                for ref in (self._selected_file, *self.files, *self.review_files)
+                if ref is not None and ref.path == path
+            ),
+            None,
+        )
+
+    @selected_file.setter
+    def selected_file(self, value):
+        self._selected_file = value
+        self.conversation_context.selected_file = value.path if value else None
+        if value is not None:
+            references = self.review_files if value.review else self.files
+            rank = next(
+                (n for n, ref in enumerate(references, 1) if ref.path == value.path),
+                None,
+            )
+            if rank is not None:
+                self.conversation_context.select_reference(value, rank)
+
+    @property
+    def last_completed_operation(self):
+        value = self.conversation_context.last_successful_operation
+        return value.name if value else None
+
+    @last_completed_operation.setter
+    def last_completed_operation(self, value):
+        from searchify.services.conversation_context import Operation
+
+        self.conversation_context.last_successful_operation = (
+            Operation(value, self.directory) if value else None
+        )
+
     def __init__(self):
+        from searchify.services.conversation_context import ConversationContext
+
+        self.conversation_context = ConversationContext()
+        self._selected_file = None
         self.personal_name = None
         self.pending_name_recall = False
         self.history = deque(maxlen=6)
@@ -181,9 +288,22 @@ class SessionMemory:
         self.last_command = None
         self.last_result = None
         self.last_report = None
+        self.status_evidence = deque(maxlen=2)
+        self.review_files = ()
+        self.review_report = None
+        self.review_selected = None
+        self.review_validation = {}
+        self.pending_review = None
+        self.workflow = None
+        self.workload_report = None
+        self.search_report = None
+        self.last_requested_intent = None
+        self.last_completed_operation = None
         self.files = ()
         self.selected_file = None
         self.previous_file = None
+        self.cwd = None
+        self.active_root = None
         self.directory = None
         self.subject = None
         self.subject_action = None
@@ -207,17 +327,31 @@ class SessionMemory:
         )
 
     def context(self):
+        """Return budgeted model context without source or report evidence bodies.
+
+        Includes selected paths, current interaction state, bounded turn notes and
+        saved summaries. Returns a dictionary or raises PlanError if critical scope
+        cannot fit; never silently truncates a current path into a different target.
+        """
         from copy import deepcopy
+        from dataclasses import asdict
 
         from searchify.services.chat_history import bounded_context
 
+        self.conversation_context.expire()
+        summary = self.digest.snapshot(self, self.chat_policy.summary_chars)
+        saved = deepcopy(self.saved_chats)
+        # Canonical current context appears once. Saved reference payloads are
+        # redundant in the model prompt and otherwise evict current evidence.
+        for notes in [summary, *(row.get("summary", {}) for row in saved)]:
+            for key in ("conversation_context", "review_refs", "search_context"):
+                notes.pop(key, None)
         value = {
+            "conversation_context": self.conversation_context.to_record(max_chars=6000),
             "chat_id": self.chat_id,
             "parent_chat_id": self.parent_chat_id,
-            "saved_chats": deepcopy(self.saved_chats),
-            "session_summary": self.digest.snapshot(
-                self, self.chat_policy.summary_chars
-            ),
+            "saved_chats": saved,
+            "session_summary": summary,
             "history": list(self.history),
             "last_understanding": self.understanding,
             "last_guidance": self.last_guidance,
@@ -226,11 +360,55 @@ class SessionMemory:
                     "capability": self.last_command.name if self.last_command else None,
                     "title": self.last_report.title,
                     "coverage": dict(self.last_report.coverage),
-                    "verified": True,
+                    "verified": (
+                        dict(self.last_report.coverage).get("evidence_state")
+                        == "live observation"
+                        if dict(self.last_report.coverage).get("operation")
+                        == "live-status"
+                        else True
+                    ),
+                    "execution_verified": True,
                 }
                 if self.last_report is not None
                 else None
             ),
+            "last_requested_intent": self.last_requested_intent,
+            "last_cloud_verification": asdict(
+                self.conversation_context.last_cloud_verification
+            )
+            if self.conversation_context.last_cloud_verification
+            else None,
+            "last_completed_operation": self.last_completed_operation,
+            "recent_search": (
+                {
+                    "coverage": dict(self.search_report.coverage),
+                    "files": [
+                        {"path": ref.path, "kind": ref.kind}
+                        for ref in self.search_report.references[:5]
+                    ],
+                }
+                if self.search_report
+                else None
+            ),
+            "working_directory": self.cwd,
+            "active_registered_root": self.active_root,
+            "review_context": {
+                "folder": self.review_files[0].review.root
+                if self.review_files and self.review_files[0].review
+                else None,
+                "candidates": [
+                    {
+                        "path": ref.path,
+                        "score": ref.review.score,
+                        "reviewed_at": ref.review.reviewed_at,
+                        "truncated": ref.review.truncated,
+                    }
+                    for ref in self.review_files[:5]
+                    if ref.review
+                ],
+                "pending_evidence_question": self.pending_review,
+            },
+            "workflow": asdict(self.workflow) if self.workflow else None,
             "discussed_directory": self.directory,
             "selected_file": self.selected_file.path if self.selected_file else None,
             "previous_file": self.previous_file.path if self.previous_file else None,
@@ -241,7 +419,8 @@ class SessionMemory:
             "last_plan": list(self.last_plan.argv) if self.last_plan else None,
             "last_command": list(self.last_command.argv) if self.last_command else None,
             "last_result": self.last_result,
-            "pending_clarification": self.pending,
+            "status_evidence": list(self.status_evidence),
+            "pending_clarification": asdict(self.pending) if self.pending else None,
             "discussed_subject": self.subject,
             "explained_capability": self.subject_action,
             "interaction_state": "awaiting_clarification"
@@ -255,12 +434,46 @@ class SessionMemory:
 
             raise PlanError(str(error)) from None
 
+    def requested(self, proposal, request):
+        """Record semantic intent independently of the most recent executed command."""
+        from searchify.ai.status_components import requirements
+
+        action = proposal.action
+        if action is None:
+            self.last_requested_intent = (
+                proposal.intent + ":" + proposal.topic
+                if proposal.topic
+                else proposal.intent
+            )
+        elif action.name == "search":
+            self.last_requested_intent = (
+                "semantic_search" if action.get("semantic") else "lexical_search"
+            )
+        elif action.name == "inspect_folder" and action.get("read_contents"):
+            self.last_requested_intent = "recommend_document"
+        elif action.name == "status" and requirements(request):
+            self.last_requested_intent = "combined_status"
+        else:
+            self.last_requested_intent = action.name
+
     def planned(self, action):
         self.last_plan = action
         self.subject = "command"
         self.subject_action = action.name
 
     def finished(self, action, code, verified, checks, report):
+        """Record a real dispatch outcome and retain references only for verified success.
+
+        Args:
+            action: Validated action that was actually dispatched.
+            code: Actual CLI exit code.
+            verified: Result of trusted post-execution checks.
+            checks: Sanitized outcome descriptions from those checks.
+            report: Fresh producer report, or None if this dispatch produced none.
+
+        Updates session-only result/evidence state and rolling summary notes. Source
+        bodies are not copied into the digest or automatically persisted here.
+        """
         self.digest.finished(action, code, verified)
         for check in checks[:3]:
             self.digest._add(
@@ -298,6 +511,80 @@ class SessionMemory:
                 self.digest.outcomes, "Observed coverage — " + "; ".join(fields)[:240]
             )
         self.last_command = action
+        if report is not None and (
+            dict(report.coverage).get("operation") == "search"
+            or report.title == "SEARCH RESULTS"
+        ):
+            self.search_report = report
+        if (
+            code == 0
+            and verified
+            and not (
+                action.name == "inspect_folder"
+                and action.get("read_contents")
+                and report is None
+            )
+        ):
+            from searchify.services.conversation_context import Operation, stamp
+
+            scope = action.get("directory")
+            if scope is not None and not Path(scope).is_absolute():
+                scope = dict(report.coverage).get("folder") if report else None
+            self.conversation_context.last_successful_operation = Operation(
+                action.name, scope
+            )
+            self.conversation_context.updated_at = stamp()
+        if (
+            report is not None
+            and dict(report.coverage).get("operation") == "sync-preview"
+        ):
+            from dataclasses import replace
+
+            self.workload_report = replace(
+                report,
+                coverage=report.coverage
+                + (("folder", action.get("directory") or "all registered folders"),),
+            )
+        if report is not None and action.name == "status":
+            fields = {key: value for _, rows in report.sections for key, value in rows}
+            metadata = dict(report.coverage)
+            names = {
+                "Indexed files": "indexed_files",
+                "Recorded completed": "recorded_completed",
+                "Visible cloud file rows": "cloud_records",
+                "Verified indexed files": "cloud_verified",
+            }
+
+            def count(key):
+                # Evidence keys are independent of human-facing label changes.
+                value = metadata.get(names.get(key), fields.get(key, ""))
+                return (
+                    int(value)
+                    if isinstance(value, str) and value.isdecimal() and len(value) <= 12
+                    else None
+                )
+
+            self.status_evidence.append(
+                {
+                    "directory": output.literal(
+                        action.get("directory") or "all folders"
+                    ),
+                    "source": "live cloud observation"
+                    if action.get("live")
+                    else "recorded local history",
+                    "observed_at": dict(report.coverage).get("verified_at"),
+                    "indexed": count("Indexed files"),
+                    "recorded_completed": count("Recorded completed"),
+                    "cloud_records": count("Visible cloud file rows"),
+                    "cloud_matches": count("Verified indexed files"),
+                    "result_available": code == 0,
+                    "verification_state": metadata.get(
+                        "evidence_state", fields.get("Verification", "not checked")
+                    ),
+                }
+            )
+        if report is not None and action.name == "status":
+            self.observe_status(action, code, report)
         self.last_result = {
             "action": action.name,
             "exit_code": code,
@@ -307,18 +594,240 @@ class SessionMemory:
         self.pending = None
         self.last_report = report if verified and code == 0 else None
         if code == 0 and report is not None:
+            if dict(report.coverage).get("operation") == "content-review":
+                self.review_files = tuple(report.references[:50])
+                self.review_selected = None
+                self.review_validation = {}
+                self.pending_review = None
+                self.review_report = report
+                if self.review_files:
+                    self.directory = (
+                        self.review_files[0].review.root
+                        if self.review_files[0].review
+                        else str(Path(self.review_files[0].path).parent)
+                    )
+            if verified and report.references:
+                count = None
+                if dict(report.coverage).get("operation") == "content-review":
+                    count_text = dict(report.summary).get("Review coverage", "")
+                    match = re.search(r"Read (\d+)", count_text)
+                    count = int(match[1]) if match else len(report.references)
+                self.conversation_context.remember_references(report.references, count)
             self.subject = "results"
             self.files = tuple(report.references[:50])
             self.selected_file = None
             self.previous_file = None
 
+    def restore_structured_context(self, record=None, saved_at=None):
+        """Migrate reference-only history or restore typed state without old approvals."""
+        from searchify.core.review_evidence import Citation, ReviewEvidence
+        from searchify.services.conversation_context import ConversationContext
+
+        cwd = self.cwd
+        if record is not None:
+            context = ConversationContext.from_record(record)
+        else:
+            context = self.conversation_context
+            if self.review_files:
+                context.remember_references(self.review_files, len(self.review_files))
+                context.reviewed_file_count = (
+                    None  # Legacy summaries saved only a subset.
+                )
+            if self.search_report:
+                context.remember_references(self.search_report.references)
+            context.restored = True
+            for item in context.evidence_references:
+                item.state = "historical"
+            if saved_at:
+                context.updated_at = saved_at
+            context.expire()
+        context.working_directory = cwd
+        self.conversation_context = context
+        reconstructed = []
+        order = {row.path: row.rank for row in context.ranked_documents}
+        for entry in sorted(
+            context.evidence_references, key=lambda entry: order.get(entry.path, 50)
+        ):
+            if entry.state == "expired":
+                continue
+            review = ReviewEvidence(
+                entry.root,
+                entry.digest,
+                entry.reviewed_at,
+                entry.read_limit,
+                entry.truncated,
+                entry.score,
+                tuple(
+                    Citation(match, line, reason)
+                    for match, line, reason in zip(
+                        entry.matches, entry.lines, entry.reasons
+                    )
+                ),
+                entry.goal,
+            )
+            reconstructed.append(
+                FileReference(
+                    entry.path, "content-review", tuple(entry.reasons), review
+                )
+            )
+        if reconstructed:
+            self.review_files = tuple(reconstructed)
+            self.review_selected = next(
+                (ref for ref in reconstructed if ref.path == context.selected_file),
+                None,
+            )
+        if context.recent_search_results and self.search_report is None:
+            from searchify.cli.presentation import Report
+
+            refs = tuple(
+                FileReference(row.path, row.source)
+                for row in context.recent_search_results
+            )
+            self.search_report = Report(
+                "HISTORICAL SEARCH",
+                (),
+                (),
+                (),
+                (),
+                ("Historical references only; no stored descriptions retained.",),
+                (),
+                None,
+                references=refs,
+                coverage=(
+                    ("operation", "search"),
+                    ("search_mode", "descriptions"),
+                    ("retrieval_state", "historical"),
+                ),
+            )
+            self.files = refs
+
+    def observe_local_snapshot(self, facts):
+        """Retain actual journal totals after indexing/processing, never run-count arithmetic."""
+        from searchify.services.conversation_context import StatusObservation, stamp
+
+        states = facts.get("statuses") or {}
+        known = facts.get("database") == "available"
+        pending_paths = [
+            row["path"]
+            for row in facts.get("records", ())
+            if row.get("status") in ("pending", "processing", "stale")
+        ][:20]
+        self.conversation_context.last_local_sync_status = StatusObservation(
+            facts.get("directory"),
+            stamp(),
+            "cached" if known else "unavailable",
+            known,
+            indexed=facts.get("indexed"),
+            completed=states.get("completed"),
+            pending=states.get("pending"),
+            processing=states.get("processing"),
+            skipped=states.get("skipped"),
+            failed=states.get("failed"),
+            files=pending_paths,
+        )
+        if self.conversation_context.last_cloud_verification:
+            self.conversation_context.last_cloud_verification.freshness = "expired"
+
+    def observe_status(self, action, code, report):
+        """Promote only measured counts/filenames; cloud freshness belongs to the context."""
+        from searchify.services.conversation_context import StatusObservation, stamp
+
+        metadata = dict(report.coverage)
+        rows = {key: value for _, values in report.sections for key, value in values}
+
+        def count(key):
+            value = metadata.get(key)
+            return int(value) if isinstance(value, str) and value.isdecimal() else None
+
+        folder = (
+            metadata.get("directory")
+            or metadata.get("folder")
+            or action.get("directory")
+            or self.directory
+        )
+        if folder is not None and not Path(folder).is_absolute():
+            folder = None
+        pending = rows.get("Pending")
+        failed = rows.get("Failed")
+        local = StatusObservation(
+            folder,
+            stamp(),
+            "cached" if count("indexed_files") is not None else "unavailable",
+            count("indexed_files") is not None,
+            indexed=count("indexed_files"),
+            completed=count("recorded_completed"),
+            pending=int(pending)
+            if isinstance(pending, str) and pending.isdecimal()
+            else None,
+            failed=int(failed)
+            if isinstance(failed, str) and failed.isdecimal()
+            else None,
+        )
+        for detail in report.details[:20]:
+            if not detail or folder is None:
+                continue
+            path = Path(detail[0])
+            path = path if path.is_absolute() else Path(folder) / path
+            if ".." in path.parts:
+                continue
+            if any(
+                value
+                in (
+                    "Local state: pending",
+                    "Local state: processing",
+                    "Local state: stale",
+                )
+                for value in detail[1:]
+            ):
+                local.files.append(str(path))
+        self.conversation_context.last_local_sync_status = local
+        if action.get("live"):
+            cloud = StatusObservation(
+                folder,
+                metadata.get("verified_at")
+                if metadata.get("verified_at") not in (None, "not verified")
+                else stamp(),
+                "live"
+                if code == 0 and metadata.get("evidence_state") == "live observation"
+                else "unavailable"
+                if code
+                else "cached",
+                code == 0,
+                cloud_records=count("cloud_records"),
+                verified_files=count("cloud_verified"),
+            )
+            cloud.verification_state = (
+                metadata.get("evidence_state")
+                if metadata.get("evidence_state")
+                in ("live observation", "partial observation")
+                else "not verified"
+            )
+            for detail in report.details[:20]:
+                if detail and folder and "Cloud state: Cloud verified" in detail[1:]:
+                    path = Path(detail[0])
+                    path = path if path.is_absolute() else Path(folder) / path
+                    if ".." not in path.parts:
+                        cloud.files.append(str(path))
+            self.conversation_context.last_cloud_verification = cloud
+
     def clarify(self, request, question, kind="model", topic=None):
         repeated = (
             self.pending and self.pending["question"].casefold() == question.casefold()
         )
+        self.pending_name_recall = False
         self.pending = {
-            "request": request[:400],
+            # Preserve constraints across clarification; bounded_context fails
+            # closed rather than silently truncating the user's original goal.
+            "request": request[:4000],
             "question": question[:400],
+            "reply_kind": "yes-no"
+            if re.match(
+                r"^(?:would you like|do you want|should I|may I|can I)\b",
+                question,
+                re.IGNORECASE,
+            )
+            and not re.search(r"\bor\b", question, re.IGNORECASE)
+            else "choice",
             "kind": kind,
             "topic": topic,
         }
@@ -366,6 +875,15 @@ class SessionMemory:
         return selected
 
     def follow_up(self, proposal, request):
+        """Answer from current references or historical summaries without new file reads.
+
+        Args:
+            proposal: Validated follow-up topic and optional result number.
+            request: Current turn used for reference/format resolution.
+
+        Prints factual cached evidence, or a focused clarification when references
+        are ambiguous. Historical summaries are labeled as unverified current state.
+        """
         from searchify.ai.response_style import requested_format
 
         if proposal.topic == "conversation-history":
@@ -486,7 +1004,9 @@ class SessionMemory:
         if ref is None:
             return
         if proposal.topic == "location":
-            output.line("Location: " + ref.path)
+            ui.report(
+                "FILE LOCATION", summary=(("Location", ref.path),), remember=False
+            )
         else:
             if (
                 ref.kind in ("semantic", "metadata")

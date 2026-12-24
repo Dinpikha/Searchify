@@ -1,0 +1,6 @@
+REQUEST: Hey sync the Searchify repository, do not track env, cache and system files. Review the rules before processing.
+PASS {'request_type': 'task', 'goal': 'sync', 'subject': {'kind': 'directory', 'reference': 'named', 'value': 'Searchify'}, 'information_needed': ['sync_rule_review', 'change_state'], 'response_mode': 'action'}
+REQUEST: Find my biology notes
+PASS {'request_type': 'task', 'goal': 'find', 'subject': {'kind': 'file', 'reference': 'none'}, 'information_needed': ['indexed_metadata'], 'response_mode': 'action'}
+REQUEST: How many files have synced in Searchify?
+PASS {'request_type': 'task', 'goal': 'describe', 'subject': {'kind': 'directory', 'reference': 'named', 'value': 'Searchify'}, 'information_needed': ['sync_status'], 'response_mode': 'answer', 'response_format': 'paragraph'}

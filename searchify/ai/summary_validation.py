@@ -1,21 +1,10 @@
-"""
-Summary Privacy Validation Module
+"""Reject recognized source echoes and credential patterns before summary writes.
 
-This module provides critical privacy protection by validating LLM-generated
-summaries before they are persisted. It prevents accidental leakage of
-source code, credentials, or sensitive data into the search index.
-
-Validation layers:
-1. Basic completeness: Summary must be non-empty string
-2. Source echo detection: Rejects summaries containing verbatim source lines (>=40 chars)
-3. Credential pattern detection: Regex patterns for API keys, tokens, passwords, secrets
-4. JWT/Token format detection: Catches common token formats (eyJ..., sk-..., sb_secret_)
-5. Environment variable scanning: Checks if any env vars with sensitive names appear in summary
-
-This is a defense-in-depth measure - the LLM system prompt also instructs
-against reproducing source content, but this validation rejects recognized echoes before persistence; it is not comprehensive secret detection.
-
-Used by: summary_service.py (process_file method)
+SummaryService applies these deterministic checks to new and reusable summary
+text. They supplement model instructions; they are not comprehensive secret
+detection. Short, transformed or paraphrased disclosures can escape the
+heuristics, and legitimate long matching lines can produce false positives.
+Original source text is used transiently for comparison, not persisted here.
 """
 
 import os
@@ -23,25 +12,21 @@ import re
 
 
 def validate_summary(summary, content):
-    """
-    Validate a generated summary for privacy and completeness.
-
-    Performs multiple checks to ensure the summary is safe to persist:
-    1. Non-empty string check
-    2. Source content echo detection (verbatim lines >= 40 chars)
-    3. Credential pattern detection (API keys, tokens, passwords, secrets)
-    4. Common token format detection (JWT, API keys, Supabase secrets)
-    5. Environment variable leakage detection
+    """Return the original summary if the configured heuristic checks pass.
 
     Args:
-        summary: Generated summary text from LLM
-        content: Original file content (for echo detection)
+        summary: Generated or reused summary text to check before persistence.
+        content: Extracted source text used for verbatim-line echo comparisons.
 
     Returns:
-        The validated summary string (unchanged)
+        The unchanged, nonblank summary string; validation does not redact it.
 
     Raises:
-        ValueError: If summary fails any validation check with descriptive message
+        ValueError: Empty text, a nonblank source line of at least 40 characters,
+            a recognized credential/token pattern or a matching sensitive-name
+            environment value of at least eight characters is detected.
+
+    Passing these checks is not proof that all sensitive information was removed.
     """
     # Basic completeness check
     if not isinstance(summary, str) or not summary.strip():

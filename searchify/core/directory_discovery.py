@@ -31,6 +31,11 @@ SKIP = PROTECTED_DIRS | {
 
 
 def permitted(path):
+    """Reject hidden/protected components and symlinks in a candidate path chain.
+
+    This is a metadata policy predicate, not a durable authorization token.
+    Consumers must recheck identity when they later open source contents.
+    """
     path = Path(path).absolute()
     return not any(
         part.startswith(".") or part in SKIP
@@ -67,6 +72,8 @@ def key(name):
 
 @dataclass(frozen=True)
 class Discovery:
+    """Return bounded name matches together with traversal/coverage diagnostics."""
+
     matches: tuple[Path, ...]
     roots: tuple[Path, ...]
     visited: int
@@ -125,6 +132,22 @@ class DirectoryIndex:
         return sorted(values)
 
     def find(self, name, known=(), depth=4, max_dirs=2000, seconds=1.0, roots=None):
+        """Find matching directory names without indexing or reading source files.
+
+        Args:
+            name: Nonempty folder name, bounded to 256 characters.
+            known: Registered or previously selected paths checked before traversal.
+            depth: Maximum traversal depth, between one and six.
+            max_dirs: Maximum visited directories, at most 10000.
+            seconds: Monotonic-time budget for the traversal.
+            roots: Optional roots replacing the instance's default search locations.
+
+        Returns:
+            Discovery with exact/approximate candidates, visited roots and partial
+            or unreadable counts. A bounded miss is not proof a folder is absent.
+            Ten-second child-list caches reduce repeated metadata work; candidates
+            are checked again and deduplicated by device/inode before returning.
+        """
         if not isinstance(name, str) or not key(name) or len(name) > 256:
             raise ValueError("Use a nonempty folder name of at most 256 characters.")
         if (

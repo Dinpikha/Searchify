@@ -40,7 +40,7 @@ class PresentationTests(unittest.TestCase):
         text = self.render()
         for expected in ('SEARCH RESULTS', 'invoice.txt', 'Location', 'Next:', '/details 1'):
             self.assertIn(expected, text)
-        self.assertLessEqual(len(text.splitlines()), 14)
+        self.assertLessEqual(len(text.splitlines()), 20)
         self.assertNotIn('\x1b', text)
 
     def test_narrow_terminal_wraps_without_color(self):
@@ -97,15 +97,16 @@ class PresentationTests(unittest.TestCase):
         with patch.dict(os.environ, environment, clear=True), \
              patch('searchify.cli.output.is_interactive', return_value=True), \
              patch('searchify.cli.output._console', return_value=console), \
-             patch('rich.progress.Progress') as progress:
-            live = progress.return_value.__enter__.return_value
+             patch('rich.progress.Progress') as progress, \
+             patch('rich.live.Live') as display:
+            live = progress.return_value
             live.add_task.return_value = 7
             with self.assertRaises(RuntimeError):
                 with ui.activity('Reviewing') as active:
                     active.update(2, 9)
                     raise RuntimeError('synthetic failure')
         live.update.assert_called_once_with(7, description='Reviewing · 2/9 checked')
-        progress.return_value.__exit__.assert_called_once()
+        display.return_value.__exit__.assert_called_once()
         self.assertIsNone(live.add_task.call_args.kwargs['total'])
 
     def test_importance_compact_report_and_opt_in_evidence(self):

@@ -55,6 +55,14 @@ def folder_paragraph(path, rows, directories_only, limited, unreadable):
 
 
 def inspect_folder(args):
+    if getattr(args, "read_contents", False):
+        from searchify.cli.content_review import run
+
+        return run(args)
+    if getattr(args, "documentation", False):
+        from searchify.cli.documentation import run
+
+        return run(args)
     path = Path(args.directory).expanduser().absolute()
     if not permitted(path) or not path.is_dir():
         output.line(
@@ -99,6 +107,8 @@ def inspect_folder(args):
             summary=(
                 ("Folder", str(path)),
                 ("Shown", f"{len(shown)} of {len(rows)} eligible entries observed"),
+                ("Folders shown", str(sum(directory for _, directory, _ in shown))),
+                ("Files shown", str(sum(not directory for _, directory, _ in shown))),
             ),
             columns=("Name", "Kind / size", "Hint"),
             rows=[

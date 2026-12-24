@@ -44,7 +44,20 @@ class Analysis:
     limited: bool
 
 
-def inventory(directory):
+def inventory(directory, extensions=None):
+    """Collect bounded source-review candidates using filesystem metadata only.
+
+    Args:
+        directory: Permitted root to inspect without following links.
+        extensions: Optional suffix allowlist for the interactive text reader.
+            None preserves the importance workflow's Python/Markdown/RST scope;
+            named README/pyproject candidates are also accepted.
+
+    Returns:
+        Inventory with relative candidate paths and partial/unreadable flags.
+        Traversal is capped by depth, entry count and MAX_FILES; no source
+        content is read. Prioritization is a filename heuristic, not ranking.
+    """
     root = Path(directory).expanduser().absolute()
     if not permitted(root) or not root.is_dir():
         raise ValueError("Folder is unavailable or protected.")
@@ -77,7 +90,12 @@ def inventory(directory):
                             else:
                                 limited = True
                         elif entry.is_file(follow_symlinks=False) and (
-                            path.suffix.casefold() in (".py", ".md", ".rst")
+                            path.suffix.casefold()
+                            in (
+                                extensions
+                                if extensions is not None
+                                else (".py", ".md", ".rst")
+                            )
                             or entry.name.casefold() in ("pyproject.toml", "readme.txt")
                         ):
                             paths.append(path.relative_to(root))
@@ -108,7 +126,24 @@ def inventory(directory):
 
 
 def read_source(root, relative, maximum):
-    """Open each path component without following links, including after approval."""
+    """Read bounded bytes while rejecting symlink and hardlink redirection.
+
+    Args:
+        root: Absolute approved directory path.
+        relative: Candidate path under root, with no parent traversal.
+        maximum: Maximum bytes to read, supplied from per-file/total budgets.
+
+    Returns:
+        A (bytes, truncated, bytes_read) tuple. No decoded text is retained here.
+
+    Raises:
+        OSError: Safe platform flags are unavailable, a path cannot be opened
+            without following links, or the target is not a singly linked file.
+
+    Every component is opened with directory-relative descriptors and O_NOFOLLOW
+    after approval. This prevents path substitution via links, but does not freeze
+    a regular file against another process editing its contents in place.
+    """
     if (
         not permitted(root / relative)
         or relative.is_absolute()
@@ -157,6 +192,17 @@ def module_name(path):
 
 
 def analyze(selected, progress=None):
+    """Rank an approved inventory using bounded local Python/documentation signals.
+
+    Args:
+        selected: Inventory whose relative paths are passed through read_source.
+        progress: Optional callback(current, total) after candidate processing.
+
+    Returns:
+        Analysis containing ranked reasons, bytes read and partial/skipped counts.
+        Sources are parsed as text/AST, never imported or executed. Static import
+        and entry-point signals do not establish runtime or business importance.
+    """
     texts = {}
     used = 0
     skipped = selected.unreadable

@@ -112,7 +112,9 @@ class DirectoryContext:
                 f"  {len(matches) - len(shown)} more matches; narrow the name or location if needed."
             )
         while True:
-            answer = input(f"Choose 1–{len(shown)}, or Enter to cancel: ").strip()
+            answer = output.prompt(
+                f"Choose 1–{len(shown)}, or Enter to cancel: "
+            ).strip()
             if not answer:
                 raise PlanError("Folder selection cancelled. No command was run.")
             if answer.isdecimal() and 1 <= int(answer) <= len(shown):
@@ -150,8 +152,36 @@ class DirectoryContext:
         context["reference_resolved"] = referenced and self.selected is not None
         return context
 
-    def prepare_target(self, target, folders, shallow=False):
+    def prepare_target(self, target, folders, shallow=False, historical=False):
         """Ground a typed directory subject; natural-language prefixes are irrelevant."""
+        if historical and target.reference == "named":
+            # Missing registrations still identify historical records. Filtering
+            # them out would silently make another same-name folder the winner.
+            candidates = [self.index.cwd, *(Path(folder.path) for folder in folders)]
+            if self.selected:
+                candidates.append(self.selected)
+            choices, identities = [], set()
+            for path in candidates:
+                if path.name.casefold() != target.value.casefold() or not permitted(
+                    path
+                ):
+                    continue
+                try:
+                    stat = path.stat()
+                    identity = (stat.st_dev, stat.st_ino)
+                except OSError:
+                    identity = ("unavailable", str(path.absolute()))
+                if identity not in identities:
+                    identities.add(identity)
+                    choices.append(path.absolute())
+            if choices:
+                selected = self._choose(tuple(choices))
+                context = self.context()
+                self.selected = selected
+                context.update(
+                    reference_resolved=True, resolved_directory=str(selected)
+                )
+                return context
         if target.reference == "current":
             self.selected = self.index.cwd
         elif target.reference == "selected":
@@ -193,7 +223,11 @@ class DirectoryContext:
                     if shallow
                     else "No matching folder was found in the bounded search. Give its full path or another search location."
                 )
+        selected = self.selected
         context = self.context()
+        if historical and selected is not None:
+            self.selected = selected
+            context["resolved_directory"] = str(selected)
         context["reference_resolved"] = self.selected is not None
         return context
 

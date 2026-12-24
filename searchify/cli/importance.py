@@ -41,7 +41,7 @@ def run(args):
             )
             return 2
         try:
-            approved = input(
+            approved = output.prompt(
                 "Read these eligible files and rank them? [y/N] "
             ).strip().lower() in ("y", "yes")
         except (EOFError, KeyboardInterrupt):

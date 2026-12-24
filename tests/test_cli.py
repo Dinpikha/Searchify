@@ -107,6 +107,7 @@ class CommandTests(unittest.TestCase):
             ]
             with patch.dict(sys.modules, {'searchify.services.search_service':module}), \
                  patch('searchify.core.file_registry.FileRegistry.directories',return_value=[{'id':1,'path':str(root)}]), \
+                 patch('searchify.core.file_registry.FileRegistry.metadata', return_value={str(path): {'size':path.stat().st_size,'mtime_ns':path.stat().st_mtime_ns}}), \
                  patch('searchify.core.file_registry.FileRegistry.rules',return_value=__import__('searchify.core.scanner',fromlist=['DirectoryRules']).DirectoryRules()):
                 code,output,_=self.invoke(['search','Kotlin helper','--semantic','--limit','2'])
         self.assertEqual(code,0)
@@ -214,7 +215,8 @@ class WorkspaceTests(unittest.TestCase):
         code, output, _ = self.invoke(['report', '--history'])
         self.assertEqual(code, 0)
         self.assertIn('sync-20261114-1.json', output)
-        self.assertIn('failed: 1', output)
+        self.assertIn('Report | Completed | Failed | Stale | Skipped', output)
+        self.assertIn('sync-20261114-1.json | 0 | 1 | 0 | 0', output)
         self.assertEqual(len(list(directory.iterdir())), 2)
 
     def test_no_reports_and_corrupt_report(self):

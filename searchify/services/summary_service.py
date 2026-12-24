@@ -35,7 +35,7 @@ from searchify.core.extractor import extract_content
 from searchify.core.file_registry import FileRegistry
 from searchify.core.scanner import root_is_unredirected, signature
 from searchify.indexer import LocalContentError, calculate_hash, resolve_indexed_file
-from searchify.reporting.sync_report import describe_error, make_outcome
+from searchify.reporting.sync_report import describe_error, make_outcome, safe_filename
 from searchify.services.processing_claim import ProcessingClaim, recover_claim
 
 logger = logging.getLogger(__name__)
@@ -165,7 +165,7 @@ class SummaryService:
         1. Local file signature still matches (not modified)
         2. Remote file metadata still exists and matches content hash
         3. Remote file status still eligible
-        3. Processing claim hasn't been superseded
+        4. Processing claim hasn't been superseded
 
         Args:
             file: File dict with _verified_path, _verified_signature, id, content_hash
@@ -254,28 +254,25 @@ class SummaryService:
             return self._process_file(file, on_claim)
 
     def _process_file(self, file, on_claim=None):
-        """
-        Process a single file through the complete pipeline.
-
-        Pipeline stages:
-        1. Validate file eligibility (status, content_hash)
-        2. Read and verify local content
-        3. Acquire processing claim (prevents concurrent processing)
-        4. Check for reusable summary/embedding
-        5. Generate summary (or reuse)
-        6. Validate summary for privacy
-        7. Generate embedding (or reuse)
-        8. Persist summary and embedding to Supabase
-        9. Verify state consistency
-        10. Complete claim and update journal
+        """Process one eligible remote file under a conditional processing claim.
 
         Args:
-            file: File dict from Supabase with pending summary_status
-            on_claim: Optional callback(claim_timestamp) when claim acquired
+            file: Remote metadata dictionary, including hash and processing status.
+            on_claim: Optional callback receiving the acquired claim timestamp.
 
         Returns:
-            Outcome dict with outcome, file_id, error (if any), etc.
+            Sanitized outcome dictionary, including completed/skipped/failed/stale
+            classification. Partial remote writes can exist before a later failure.
+
+        Verifies source bytes, acquires a claim, reuses a compatible summary/vector
+        or generates them, validates privacy, persists and rechecks state before
+        completion. A matching hash alone is insufficient: model/version provenance
+        and vector validity also matter. Heartbeat and persistence coordinate through
+        the claim mutex; losing a claim prevents claiming a successful completion.
+        This is recoverable staged work, not an atomic SQLite/PostgreSQL transaction.
         """
+        from searchify.services.processing_progress import notify
+
         claimed, stage = False, "extraction"
         claim = None
         result = None
@@ -314,6 +311,7 @@ class SummaryService:
             # Stage 3: Check for reusable summary
             stage = "persistence"
             record = self.summaries.get_summary(file["id"])
+            # Identical source is not enough if the summary model or format changed.
             reusable = (
                 isinstance(record, dict)
                 and record.get("source_content_hash") == file["content_hash"]
@@ -324,16 +322,19 @@ class SummaryService:
 
             # Stage 4: Summarization
             stage = "summarization"
+            notify(stage)
             summary = (
                 record["summary"]
                 if reusable
                 else self.summarizer.summarize(content, file["filename"])
             )
             validate_summary(summary, content)
+            notify(stage, "summary_reused" if reusable else "summary_generated")
             del content  # Explicitly clear content from memory
 
             # Stage 5: Embedding
             stage = "embedding"
+            notify(stage)
             vector = (
                 self.summaries.get_summary_embedding(record["id"]) if reusable else None
             )
@@ -353,8 +354,14 @@ class SummaryService:
                     pass
             if embedding is None:
                 embedding = validate_embedding(self.embeddings.embed(summary))
+                notify(stage, "embedding_generated")
+            else:
+                notify(stage, "embedding_reused")
 
+            notify("persistence")
             # Stage 6: Persist to Supabase (under claim mutex)
+            # Keep heartbeat renewal from changing the CAS timestamp while final
+            # checks, writes and completion use this claim. This is not a DB transaction.
             with claim.mutex:
                 if claim.lost:
                     raise StaleContentError(
@@ -373,12 +380,16 @@ class SummaryService:
                         self.summarizer.model_name,
                         settings.SUMMARY_VERSION,
                     )
+                    if isinstance(record, dict) and record.get("id"):
+                        notify("persistence", "summary_saved")
                 saved = self.summaries.save_embedding(
                     record["id"], embedding, self.embeddings.model_name
                 )
                 if not saved:
                     raise RuntimeError("Embedding upsert returned no record.")
+                notify("persistence", "embedding_saved")
                 # Final verification
+                notify("verification")
                 stage = "extraction"
                 self._check_current(file)
                 stage = "persistence"
@@ -467,6 +478,7 @@ class SummaryService:
         retry_failed=False,
         recover_processing=False,
         retry_permanent=False,
+        progress_callback=None,
     ):
         """
         Process pending summaries from Supabase queue.
@@ -479,6 +491,8 @@ class SummaryService:
             retry_failed: Include failed files eligible for retry
             recover_processing: Include files stuck in processing state
             retry_permanent: With retry_failed, retry known non-retryable
+            progress_callback: Optional (value, event) callback for queued and
+                per-candidate progress; callback errors do not interrupt processing.
 
         Returns:
             Dict with counts for each outcome type
@@ -487,6 +501,16 @@ class SummaryService:
             raise ValueError("retry_permanent requires retry_failed.")
         if limit <= 0:
             raise ValueError("Limit must be positive.")
+
+        def notify(value, event):
+            if progress_callback is not None:
+                try:
+                    progress_callback(value, event)
+                except Exception:  # noqa: BLE001 - Cosmetic progress must not change processing outcomes.
+                    logger.warning(
+                        "Summary progress display failed; processing continues."
+                    )
+
         registry = FileRegistry(self.db_path)
         self.outcomes = []
         with registry.lock():
@@ -506,8 +530,13 @@ class SummaryService:
             )
             if pending:
                 check_processing_runtime(self.summarizer, self.embeddings)
+            notify(len(pending), "queued")
             for file in pending:
                 file = dict(file)
+                name = safe_filename(
+                    file.get("filename") or file.get("relative_path") or "file"
+                )
+                notify(name, "processing")
                 # Repository selection is metadata-only; read/validate again before AI.
                 directory = self.files.get_directory(file["directory_id"])
                 if directory:
@@ -532,12 +561,16 @@ class SummaryService:
                         and not retry_permanent
                     )
                 ):
+                    notify(name, "skipped")
                     continue
                 if file.get("summary_status") == "processing":
                     file = recover_claim(self.files, registry, file)
                     if file is None:
+                        notify(name, "skipped")
                         continue
-                self.outcomes.append(self.process_file(file))
+                outcome = self.process_file(file)
+                self.outcomes.append(outcome)
+                notify(name, outcome["outcome"])
         counts = {
             status: sum(row["outcome"] == status for row in self.outcomes)
             for status in ("completed", "failed", "stale", "skipped")

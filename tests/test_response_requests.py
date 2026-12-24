@@ -243,7 +243,7 @@ class ResponseSessionTests(unittest.TestCase):
     def setUp(self):
         agent_tests.SessionTests.setUp(self)
 
-    def test_actual_dispatch_returns_paragraph_not_table(self):
+    def test_actual_dispatch_returns_structured_report_without_rereading(self):
         (self.base / "Desktop").mkdir()
         (self.base / "Desktop" / "Project").mkdir()
         (self.base / "Desktop" / "notes.txt").write_text("SYNTHETIC_NO_CONTENT_READ")
@@ -264,8 +264,9 @@ class ResponseSessionTests(unittest.TestCase):
             "/exit",
         ]
         _, text = agent_tests.SessionTests.run_session(self, requests, ["y"], planner)
-        self.assertIn("1 folder and 1 file", text)
-        self.assertNotIn("Kind / size", text)
-        self.assertNotIn("FOLDER OVERVIEW", text)
+        self.assertIn("Folders shown: 1", " ".join(text.split()))
+        self.assertIn("Files shown: 1", " ".join(text.split()))
+        self.assertIn("Kind / size", text)
+        self.assertIn("FOLDER OVERVIEW", text)
         self.assertIn("nothing was read again", text)
         self.assertEqual(client.post.call_count, 1)

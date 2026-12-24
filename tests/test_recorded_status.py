@@ -7,6 +7,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
 
+import test_cli_agent as agent_tests
 from intent_support import meaning, response
 
 from searchify.ai.command_planner import CommandPlanner
@@ -15,7 +16,7 @@ from searchify.ai.request_limits import enforce_limits
 from searchify.cli.actions import PlanError, Proposal, action_from_data
 from searchify.cli.session import _validated
 from searchify.core.file_registry import FileRegistry
-from searchify.services.sync_status import paragraph, snapshot
+from searchify.services.sync_status import folder_paragraph, paragraph, snapshot
 
 
 class RecordedStatusTests(unittest.TestCase):
@@ -79,6 +80,27 @@ class RecordedStatusTests(unittest.TestCase):
         facts = snapshot(self.db, self.base)
         self.assertEqual(facts["indexed"], 5)
         self.assertEqual(facts["statuses"]["completed"], 3)
+
+    def test_friendly_paragraph_distinguishes_nested_partial_sync(self):
+        facts = snapshot(self.db, self.desktop)
+        text = folder_paragraph(facts)
+        self.assertIn("Desktop is registered", text)
+        self.assertIn("2 have completed summarization and syncing", text)
+        self.assertIn("Project (1 of 2 indexed files completed)", text)
+        self.assertIn("haven't checked the live cloud database", text)
+        self.assertNotIn("SYNTHETIC_SECRET_NEVER_SHOW", text)
+
+    def test_parent_scope_is_not_claimed_to_be_registered(self):
+        text = folder_paragraph(snapshot(self.db, self.base))
+        self.assertIn("not registered itself", text)
+
+    def test_empty_registration_is_not_claimed_to_be_synced(self):
+        empty = self.base / "Empty"
+        empty.mkdir()
+        self.registry.register(empty)
+        text = folder_paragraph(snapshot(self.db, empty))
+        self.assertIn("Empty is registered", text)
+        self.assertIn("cannot confirm any summaries or uploads", text)
 
     def test_descendant_scope_never_uses_parent_totals(self):
         facts = snapshot(self.db, self.child)
@@ -166,7 +188,7 @@ class RecordedStatusTests(unittest.TestCase):
                 ]
             )
         self.assertEqual(code, 0)
-        self.assertIn("Completed | 2", out.getvalue())
+        self.assertIn("Recorded completed: 2", " ".join(out.getvalue().split()))
         self.assertIn("has not been verified", out.getvalue())
 
     def test_global_recorded_status_does_not_need_directory(self):
@@ -182,10 +204,78 @@ class RecordedStatusTests(unittest.TestCase):
         ):
             code = main(["status", "--recorded"])
         self.assertEqual(code, 0)
-        self.assertIn("Completed | 3", out.getvalue())
+        self.assertIn("Recorded completed: 3", " ".join(out.getvalue().split()))
 
 
 class ProgressPlanningTests(unittest.TestCase):
+    def test_actual_small_model_path_cannot_choose_sync_for_a_status_question(self):
+        request = (
+            "give me the searchify folder status, is it synced, registered?summarized>"
+        )
+        small, large = Mock(), Mock()
+        small.post.return_value = response(
+            {
+                "intent": "command",
+                "action": "status",
+                "arguments": {"directory": "/synthetic/Searchify"},
+            }
+        )
+        plan = CommandPlanner(large, router_client=small).propose(request, {})
+        self.assertEqual(plan.action.name, "status")
+        self.assertTrue(plan.action.get("offline"))
+        self.assertTrue(plan.action.get("recorded"))
+        self.assertEqual(plan.understanding.response_format, "auto")
+        small.post.assert_not_called()
+        large.post.assert_not_called()
+        small.post.return_value = response(
+            {
+                "intent": "command",
+                "action": "sync",
+                "arguments": {"directory": "/synthetic/Searchify"},
+            }
+        )
+        self.assertEqual(
+            CommandPlanner(large, router_client=small).propose(request, {}).action.name,
+            "status",
+        )
+        small.post.assert_not_called()
+
+    def test_status_wording_cannot_authorize_processing(self):
+        for request in (
+            "give me the searchify folder status, is it synced, registered?summarized>",
+            "Is my folder registered?",
+            "Are these files summarized?",
+            "Show this directory status",
+        ):
+            with self.subTest(request=request), self.assertRaises(PlanError):
+                enforce_limits(
+                    Proposal(action=action_from_data("sync", {"directory": "."})),
+                    request,
+                )
+
+    def test_explicit_followup_can_propose_sync_for_the_selected_folder(self):
+        small, large = Mock(), Mock()
+        small.post.side_effect = [
+            response(value)
+            for value in (
+                {"route": "single"},
+                {"command_id": "sync"},
+                {
+                    "intent": "command",
+                    "action": "sync",
+                    "arguments": {"directory": "/synthetic/Searchify"},
+                },
+            )
+        ]
+        plan = CommandPlanner(large, router_client=small).propose(
+            "sync it to the cloud",
+            {"conversation": {"discussed_directory": "/synthetic/Searchify"}},
+        )
+        self.assertEqual(plan.action.name, "sync")
+        self.assertEqual(plan.action.get("directory"), "/synthetic/Searchify")
+        self.assertIn("sync_rule_review", plan.understanding.information_needed)
+        large.post.assert_not_called()
+
     def test_cross_audience_progress_language_is_read_only(self):
         requests = (
             "tell me about the sync, through my desktop, how many files are summarized amd uploaded on the database?",
@@ -351,3 +441,40 @@ class ProgressPlanningTests(unittest.TestCase):
             "status", {"directory": "--synthetic", "recorded": True}
         )
         self.assertIn("--directory=--synthetic", action.argv)
+
+
+class FolderStatusSessionTests(unittest.TestCase):
+    setUp = agent_tests.SessionTests.setUp
+    run_session = agent_tests.SessionTests.run_session
+
+    def test_status_request_uses_real_local_pipeline_and_never_opens_rule_review(self):
+        FileRegistry(self.db).register(self.source)
+        self.run_session(["searchify index", "/exit"], ["yes"], Mock())
+        small, large = Mock(), Mock()
+        small.post.return_value = response(
+            {
+                "intent": "command",
+                "action": "status",
+                "arguments": {"directory": str(self.source)},
+            }
+        )
+        before = self.db.read_bytes()
+        with patch(
+            "searchify.cli.sync_rules.review_rules",
+            side_effect=AssertionError("Status must never edit rules"),
+        ) as rules:
+            _, text = self.run_session(
+                [
+                    "give this folder status, is it synced, registered?summarized>",
+                    "/exit",
+                ],
+                ["yes"],
+                CommandPlanner(large, router_client=small),
+            )
+        rules.assert_not_called()
+        self.assertEqual(self.db.read_bytes(), before)
+        self.assertIn("Registration: Registered", " ".join(text.split()))
+        self.assertIn("Unknown — not checked", " ".join(text.split()))
+        self.assertNotIn("PROPOSED FOLDER RULES", text)
+        self.assertIn("RECORDED SYNC PROGRESS", text)
+        self.assertNotIn("SYNTHETIC_PRIVATE_CONTENT", text)

@@ -6,6 +6,8 @@
 
 **New to the codebase?** If you're a developer looking to understand the repository, start with the [Developer Guide](docs/DEVELOPER_GUIDE.md) for a guided tour of the architecture, source files, and execution flows.
 
+For the storage, hashing and recovery decisions, read [Core state and safety boundaries](docs/DEVELOPER_GUIDE.md#14-core-state-recovery-and-documentation-boundaries). Function docstrings describe inputs, results, side effects and limits; comments explain the non-obvious safety decisions.
+
 ### **♫ Your Personal AI File Assistant ♫**
 ### **● LOCAL-FIRST FILE DISCOVERY**
 
@@ -59,6 +61,7 @@ Searchify is a **local-first AI-powered file discovery CLI** that helps you find
 ### 🤖 **Local AI Processing**
 | Component | Model | Purpose |
 |-----------|-------|---------|
+| **Intent routing** | `qwen2.5:0.5b` | Request dispatch and single-command proposals |
 | **Summarization** | `qwen2.5-coder:7b` | Generate concise file summaries |
 | **Embeddings** | `embeddinggemma-2:270m` | 768-dim vectors for semantic search |
 | **Runtime** | Ollama (local default) | No cloud AI calls by default |
@@ -73,9 +76,21 @@ Searchify is a **local-first AI-powered file discovery CLI** that helps you find
 | **Metadata** | `searchify search 'filename words'` | Local SQLite filename substring search |
 | **Semantic** | `searchify search 'auth helpers' --semantic --limit 10` | Vector similarity via Supabase pgvector |
 | **Status** | `searchify status` | Local index health + sync counts |
+| **Live status** | `searchify status --live --directory ~/Projects --no-scan` | Read-only cloud metadata comparison; cached session required |
 | **Reports** | `searchify report [--history] [--verbose]` | Timestamped JSON sync reports |
 
 **No extracted text ever uploaded** — semantic search uses stored summaries only.
+
+Folder status distinguishes **recorded local history** from **live cloud observations**.
+In chat, “is this folder registered and summarized?” reads local records; “now check
+the live cloud database” proposes a separate approved read. Live checks retrieve
+only metadata—not summary bodies or vector values—and never scan source files or
+upload anything. If a session is missing or expired, an interactive terminal offers
+a **separate sign-in consent**: one refresh attempt, secure sign-in if needed, then
+one retry of the same check. Non-interactive runs never start authentication or
+credential prompts. Unknown counts stay unknown. See [Cloud authentication](docs/CLOUD_AUTHENTICATION.md).
+See [Status verification](docs/CLOUD_AUTHENTICATION.md) for count definitions,
+edge-case behavior, report examples and limits.
 
 ---
 
@@ -129,6 +144,26 @@ Searchify is a **local-first AI-powered file discovery CLI** that helps you find
 
 ## 🚀 Quick Start
 
+Interactive chat uses a centered column up to 104 characters wide, including plans,
+results and approval prompts. The original mascot appears at its original size, without resizing or animation,
+followed by a short welcome, local-AI status and current folder.
+Plain/narrow terminals use a compact text mark. There is no startup animation.
+Workspace details are available
+through `searchify status` and `searchify doctor --offline`.
+
+Chat uses a borderless, wrapping `›` prompt. Plans and reports share label alignment,
+spacing and restrained status colors. `NO_COLOR` is supported; plain terminals retain
+a native input prompt. See [Terminal UI design](docs/TERMINAL_UI.md) for examples
+and keyboard/fallback details.
+
+Ask “Summarize this folder, exclude caches and environment files, and sync the
+results” to review exclusions and then approve processing separately. Sync shows
+one live progress area; its final result separates generated summaries, cloud
+writes, failures and recorded skips. Folder status distinguishes SQLite history
+from live verified cloud metadata. File summary text is persisted in Supabase,
+not SQLite; original files remain local. See [Conversational outcomes and storage](docs/CONVERSATIONAL_OUTCOMES.md).
+For a read-only filename reconciliation, use `searchify status --live --directory PATH --no-scan --files`. See the [sync consistency investigation](docs/SYNC_CONSISTENCY.md) for evidence and interruption behavior.
+
 Launch `searchify` in a terminal to open the local command assistant. Describe
 a task or question in the input box: “add ~/Documents”, “refresh my file index”, “find
 invoice files”, or “preview a sync”. Existing commands such as
@@ -160,8 +195,9 @@ and truncated files. No source text is sent to AI or saved in reports. This is a
 bounded static review, not a claim about business importance; dynamic imports and
 non-Python dependencies are not resolved. Plain inspection still reads no contents.
 
-Terminal searches and reviews finish with compact reports: counts, ranked rows,
-coverage/privacy notes and one next step. A small live activity indicator appears
+Conversational searches show possible matches as numbered names with indented
+paths and short saved descriptions when available. Reviews retain compact reports
+with coverage notes; search candidates are not guaranteed identifications. A small live activity indicator appears
 while supported terminal work runs, with actual file counters for source review;
 no-colour/dumb terminals use a static message. Piped command output keeps its
 existing format and contains no live progress.
@@ -173,7 +209,53 @@ Report details stay in memory and are cleared when a new assistant session start
 
 Ask “how do I exit?” to see `/exit`, `/quit` and Ctrl-D, with an optional `y/N`
 confirmation to leave immediately. Answering no keeps the session open. Direct
-`/exit` and Ctrl-D continue to leave immediately without needing a model.
+`/exit` offers continue, save-summary-and-exit, or exit without saving. Ctrl-D
+exits without saving; neither exit path needs a model.
+
+To find a document that explains a project, ask “find documentation for this
+folder” or run `searchify inspect --documentation PATH`. This checks filenames at
+the root and in conventional documentation folders without reading their contents.
+It suggests only files actually found; it cannot verify their usefulness from names.
+
+To request a content-based recommendation, say “read the documentation and suggest
+where to start”, type `/scan`, or use
+`searchify inspect --documentation --read-contents PATH`. After the plan approval,
+choose a reading scope:
+
+1. All eligible candidates within the displayed limits.
+2. Candidates in particular folders.
+3. Particular candidate files.
+4. Do not read contents (default).
+
+Searchify lists the selected paths and asks again before reading. The local review
+supports Markdown, RST, TXT, Python and TOML, with a maximum of 80 files, 32 KiB per
+file and 512 KiB total. PDFs and binary content are excluded. Recommendations use
+fixed heading signals for orientation, architecture and execution flow, not a
+complete semantic assessment. Source contents are not sent to AI or saved by this
+review. See [Content review](docs/CONTENT_REVIEW.md) for scope and safety details.
+
+For a scoped sync, ask “sync this repository and review env/cache exclusions first”.
+The assistant shows proposed rules before saving them: choose `y`, `n`, or `e` to
+add more exclusions. Saving rules does not start processing; a separate command
+approval follows. Existing exclusions and privacy settings are preserved. Direct
+`searchify sync --directory PATH` uses saved rules for that exact registered root;
+nested registered roots remain separate. See [Sync rule workflow](docs/SYNC_RULE_WORKFLOW.md).
+Interactive sync/summarize shows the current filename and remaining candidates.
+A rough ETA appears only after two successful completions; file sizes can vary.
+
+File searches retain the folder currently being discussed. The standalone form is
+`searchify search "notes" --directory PATH`; add `--semantic` to search saved
+descriptions through configured Supabase. Filename filtering happens before the
+display limit; semantic filtering uses the returned candidate set and may miss
+other in-scope matches. Unregistered and unindexed files are not covered by search.
+See [Conversational search](docs/CONVERSATIONAL_SEARCH.md).
+
+Each chat has an ID. Only an explicit exit-time save writes a summary to the local
+chat database. Startup can load saved summary context; `searchify chat --fresh`
+ignores it, `searchify chat --list` lists saved IDs, and
+`searchify chat --resume CHAT_ID` resumes one. Saved notes are historical context,
+never permission to rerun commands. Personal-name recall asks before looking for
+explicit introductions in saved summaries. See [Chat memory](docs/CHAT_MEMORY.md).
 
 `searchify inspect [PATH]` shows immediate entries and file sizes without reading
 contents or requiring registration. It highlights conventional starting files
@@ -220,11 +302,24 @@ pending require a new review. New folders default to local-only AI.
 
 Ensure Ollama and the configured planning model are available before entering a
 model-interpreted request; greetings, cwd and cached result questions work offline.
+`SEARCHIFY_ROUTER_MODEL` defaults to `qwen2.5:0.5b`. Its system rules distinguish
+conversation, command explanations, single-command requests and tasks needing
+planning. Single-command proposals use the small model and the real command
+registry. Multi-step tasks use `SEARCHIFY_COMMAND_MODEL`. Both paths require the
+same validation and approval; neither model executes commands directly. `/route`
+shows the last dispatch path. See [Task dispatch](docs/TASK_DISPATCH.md) for limits.
 `SEARCHIFY_COMMAND_MODEL` defaults to `SUMMARY_MODEL`
 (or `qwen2.5-coder:7b`). `SEARCHIFY_COMMAND_PROVIDER` accepts only `ollama`; cloud
 summary opt-in never changes the planning provider. A model error or invalid plan
 runs nothing and never falls back to cloud AI. Literal supported commands can
 also be pasted into the input box without using a model.
+
+The session can reuse exact, non-referential file-search or names-only routes after
+two separate successful results receive positive feedback. Complaints invalidate
+recognized candidates; silence does not promote a route. `/feedback` shows counts
+and `/feedback reset` forgets them. Approval and privacy checks still apply to every
+execution. This is session-only reuse, not persistent profiling or model training.
+See [Routing feedback](docs/ROUTING_FEEDBACK.md) for bounds and limitations.
 
 The planner derives its capability catalog from the real argparse command tree.
 It knows the supported assistant arguments, actual CLI flags, effects, approval
@@ -288,7 +383,56 @@ searchify search 'authentication' --semantic --limit 5
 
 ---
 
+## Searchify web workspace
+
+The optional browser workspace uses the loopback FastAPI adapter and the existing
+Searchify Python services. It does not replace the CLI. From a clean checkout,
+install the web extra and JavaScript dependencies, then keep both processes
+running in separate terminals:
+
+```bash
+python -m pip install -e '.[web]'
+npm ci
+```
+
+Terminal 1:
+
+```bash
+searchify-web
+```
+
+Terminal 2:
+
+```bash
+npm run dev
+```
+
+Open <http://127.0.0.1:5173/>. The API binds to loopback on port 8765; Vite uses
+port 5173 and fails instead of silently switching ports, because the API only
+accepts the configured local browser origins. Set `VITE_SEARCHIFY_API` only if
+the API is intentionally running on a different loopback address. Never put
+provider credentials in frontend environment variables.
+
+Settings such as appearance and search defaults are stored in browser-local
+storage. AI model and Supabase settings are displayed from live diagnostics but
+remain read-only because the backend does not expose a safe configuration-write
+API. Directory rules are saved through the existing local Searchify service.
+
 ## 🧪 Testing
+
+Run the full offline suite in the isolated environment:
+
+```bash
+PYTHON_DOTENV_DISABLED=1 PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m unittest discover -s tests
+.venv/bin/ruff check searchify/
+.venv/bin/ruff format --check searchify/
+```
+
+The most recent verified run passed 856 tests. This is a passing-test count, not a
+coverage percentage or a live-service guarantee. Offline tests mock provider and
+remote database boundaries; saved live evidence and reproducible retrieval metrics
+are described separately below.
+
 
 The Phase 1 synthetic corpus lives in `tests/corpus.py`. It uses only generated
 test data, with separate `ordinary/`, `sensitive/`, and `adversarial/` trees.
@@ -561,3 +705,11 @@ searchify chat --fresh
 ```
 
 See [chat memory and context limits](docs/CHAT_MEMORY.md).
+
+Report presentation: [structured reports and evidence labels](docs/STRUCTURED_REPORTS.md).
+
+Conversational evidence: [grounded follow-ups, review scope and timing limits](docs/GROUNDED_CONVERSATION.md).
+
+See [combined status, semantic retrieval and chat saving](docs/COMPOSED_STATUS_SEARCH.md) for evidence meanings, limitations and testing.
+
+The conversational interface uses a real [typed ConversationContext](docs/CONVERSATION_CONTEXT.md) for scoped follow-ups, versioned evidence and optional local session restoration. Saved context never restores permission to read files or contact the cloud.

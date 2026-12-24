@@ -17,6 +17,12 @@ class PlanError(ValueError):
 
 @dataclass(frozen=True)
 class Field:
+    """Describe an assistant argument's type, default, requiredness and bounds.
+
+    This permission subset supplements argparse; adding a native flag does not
+    automatically authorize the model to use it.
+    """
+
     kind: type
     default: object = None
     required: bool = False
@@ -36,6 +42,8 @@ FIELDS = {
         "directory": Field(str, "."),
         "limit": Field(int, 30),
         "directories_only": FLAG,
+        "documentation": FLAG,
+        "read_contents": FLAG,
     },
     "locate_folder": {
         "name": TEXT,
@@ -43,6 +51,7 @@ FIELDS = {
         "depth": Field(int, 4, maximum=6),
     },
     "search": {
+        "directory": Field(str),
         "query": TEXT,
         "semantic": FLAG,
         "limit": Field(int, 10),
@@ -63,6 +72,8 @@ FIELDS = {
     "remove_folder": {"directory": TEXT},
     "index": {},
     "status": {
+        "live": FLAG,
+        "files": FLAG,
         "offline": Field(bool, True),
         "scan": FLAG,
         "directory": Field(str),
@@ -70,6 +81,7 @@ FIELDS = {
     },
     "doctor": {"offline": Field(bool, True), "auth": FLAG},
     "sync": {
+        "directory": Field(str),
         "dry_run": FLAG,
         "retry_failed": FLAG,
         "retry_permanent": FLAG,
@@ -98,7 +110,7 @@ DESCRIPTIONS = {
     "configure_folder": "Update only the displayed AI/sync rules for this folder.",
     "remove_folder": "Remove local registration and cached metadata. Original files and remote records stay.",
     "index": "Read eligible files locally for hashing and refresh the local file list. No AI or upload.",
-    "status": "Inspect workspace metadata; optional checks follow the displayed flags.",
+    "status": "Read recorded local progress or explicitly verify live cloud metadata without modifying files or synchronized records.",
     "doctor": "Check configuration; network probes or keyring inspection follow the displayed flags.",
     "sync": "Scan registered folders, process eligible changes, and sync derived metadata and descriptions.",
     "summarize": "Process eligible pending file descriptions using the configured AI and database.",
@@ -141,6 +153,13 @@ def checked_text(value, maximum=4000):
 
 @dataclass(frozen=True)
 class Action:
+    """Represent a validated operation as immutable argument pairs and argv.
+
+    command is shell-quoted for display only. Execution passes argv directly to
+    cli.app.main, never to a shell. Construct through action_from_data so parser
+    round-trip and supported-handler checks run before approval.
+    """
+
     name: str
     arguments: tuple[tuple[str, object], ...]
     argv: tuple[str, ...]
@@ -154,6 +173,8 @@ class Action:
 
     @property
     def description(self):
+        if self.name == "inspect_folder" and self.get("read_contents"):
+            return "Choose and approve bounded local text reading; no AI transmission, upload or source changes."
         if self.name == "sync" and self.get("dry_run"):
             return "Preview sync work without AI, database calls or persisted changes."
         if self.name == "search":
@@ -167,6 +188,12 @@ class Action:
 
 @dataclass(frozen=True)
 class Proposal:
+    """Carry one conversational decision or a bounded, approval-gated command plan.
+
+    Model-generated fields are recommendations, not executed results. Session
+    validation reconstructs commands and trusted guidance before any dispatch.
+    """
+
     action: Action | None = None
     question: str | None = None
     intent: str | None = None
@@ -218,6 +245,21 @@ def action_from_data(name, arguments):
                 f"The plan selected an out-of-range limit. Use a value between 1 and {field.maximum}."
             )
         values[key] = value
+    if name == "status" and values.get("files") and not values.get("live"):
+        raise PlanError(
+            "Filename-level cloud reconciliation requires a live read; use --live with a folder."
+        )
+    if name == "status" and values.get("live"):
+        if "offline" not in arguments:
+            values["offline"] = False
+        if values.get("offline") or values.get("recorded") or values.get("scan"):
+            raise PlanError(
+                "A live cloud check cannot also be offline, recorded-only, or a source scan."
+            )
+        if not values.get("directory"):
+            raise PlanError(
+                "Choose a folder for live verification with --directory PATH."
+            )
     if values.get("retry_permanent") and not values.get("retry_failed"):
         raise PlanError(
             "Retrying permanent failures requires retry_failed too. Nothing was run."
@@ -237,7 +279,7 @@ def action_from_data(name, arguments):
     if name == "search":
         positional.append(values["query"])
     if "directory" in values:
-        if name == "status":
+        if name in ("status", "search", "sync"):
             argv.append("--directory=" + values["directory"])
         else:
             positional.append(values["directory"])

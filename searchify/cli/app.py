@@ -182,7 +182,17 @@ def build_parser():
         "searchify.cli.discovery:inspect_folder",
     )
     inspect.add_argument("directory", nargs="?", default=".")
+    inspect.add_argument(
+        "--read-contents",
+        action="store_true",
+        help="Choose candidate files/folders interactively, then approve a bounded local text review; no upload",
+    )
     inspect.add_argument("--limit", type=result_limit, default=30)
+    inspect.add_argument(
+        "--documentation",
+        action="store_true",
+        help="Find documentation filenames at the root and within docs/documentation folders (up to 3 levels); no content reads",
+    )
     inspect.add_argument(
         "--directories-only",
         action="store_true",
@@ -206,7 +216,13 @@ def build_parser():
         "Show workspace, synchronization and read-only service health.",
         "searchify.cli.workspace:status",
     )
-    status.add_argument(
+    status_modes = status.add_mutually_exclusive_group()
+    status_modes.add_argument(
+        "--live",
+        action="store_true",
+        help="Read owner-scoped cloud metadata; requires --directory. A terminal can offer separately consented sign-in; never scans or syncs files",
+    )
+    status_modes.add_argument(
         "--offline", action="store_true", help="Skip provider connectivity probes"
     )
     status.add_argument(
@@ -224,13 +240,19 @@ def build_parser():
 
     status.add_argument(
         "--directory",
-        help="Read recorded sync progress for this folder and indexed descendants; no source scan or online verification",
+        help="Folder scope for recorded progress or an explicit --live cloud check",
     )
 
     status.add_argument(
         "--recorded",
         action="store_true",
         help="Read local processing history only; never scan source files or check online services",
+    )
+
+    status.add_argument(
+        "--files",
+        action="store_true",
+        help="List per-file local state and live cloud reconciliation; requires --live",
     )
 
     # Doctor command
@@ -426,6 +448,10 @@ def build_parser():
         "--details",
         action="store_true",
         help="Show full result details after the terminal report",
+    )
+    search.add_argument(
+        "--directory",
+        help="Restrict eligible indexed results to this folder and descendants",
     )
     search.add_argument("query", help="Search query (quote queries containing spaces)")
     search.add_argument(

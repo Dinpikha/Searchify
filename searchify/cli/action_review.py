@@ -18,6 +18,13 @@ class Folder:
 
 @dataclass(frozen=True)
 class Evidence:
+    """Capture local workspace facts for planning, approval stamps and after-checks.
+
+    This is observed local metadata, not a transaction spanning SQLite, the
+    filesystem and Supabase. A fingerprint detects selected changes, not every
+    possible concurrent edit.
+    """
+
     folders: tuple[Folder, ...]
     indexed: int | None
     database: str
@@ -47,6 +54,12 @@ class Evidence:
 
 
 def capture():
+    """Read local workspace evidence without probing AI or remote storage.
+
+    Returns an Evidence snapshot with sanitized policy labels, registration
+    details, local counts and latest saved-report identity. Failures remain
+    explicit unavailable/unknown state rather than invented zero counts.
+    """
     from searchify.cli.workspace import local_paths
     from searchify.config.settings import settings
     from searchify.reporting.history import load_reports
@@ -117,6 +130,11 @@ def target_folder(action, state):
 
 
 def approval_stamp(action, state):
+    """Return the workspace fingerprint and target identity reviewed for approval.
+
+    Rechecking this tuple detects selected stale-plan changes, but is not an
+    atomic lock on the target or a substitute for backend source verification.
+    """
     path = target_path(action)
     identity = None
     if path is not None:
@@ -136,6 +154,16 @@ class Review:
 
 
 def review(action: Action, state: Evidence):
+    """Derive before/expected facts and blocking prerequisites from a real action.
+
+    Args:
+        action: Closed, parser-validated action with grounded directory scope.
+        state: Current local Evidence snapshot.
+
+    Returns:
+        Review describing read/write effects and any reason execution must stop.
+        Inspection may inventory candidate names but does not read source bytes.
+    """
     before = [
         f"Registered folders: {len(state.folders)}; indexed entries: {state.indexed if state.indexed is not None else 'not available'}."
     ]
@@ -173,7 +201,17 @@ def review(action: Action, state: Evidence):
         "importance",
     ):
         blocked = "The index could not be read. Run searchify doctor --offline before changing it."
-    if name in ("index", "sync", "summarize", "review", "organize", "search"):
+    if name == "sync" and target:
+        before.append(
+            f"Scope: registered root {target} only; nested registered roots are excluded."
+        )
+        if folder is None:
+            blocked = "This folder is not registered. Add it before a scoped sync."
+    elif name == "search" and target:
+        before.append(
+            f"Scope: indexed matches inside {target} only, including descendants; directory rules still apply."
+        )
+    elif name in ("index", "sync", "summarize", "review", "organize", "search"):
         before.append(
             f"Scope: ALL {len(state.folders)} registered folders; their rules decide which files are eligible."
         )
@@ -250,8 +288,29 @@ def review(action: Action, state: Evidence):
 
 
 def verify(action, before, after, exit_code):
-    """Describe only observable results; a zero exit code is not a universal proof."""
+    """Return (verified, checks) after dispatch using observable local evidence.
+
+    Exit failure, unexpected folder changes or missing/failed sync reports are
+    reported conservatively. Verification strength varies by command; a generic
+    successful read-only exit does not establish complete content understanding
+    or a live remote audit.
+    """
+    if exit_code == 130:
+        return False, (
+            "Operation interrupted by the user. Cloud verification remains pending.",
+            "No remaining plan steps are approved to run.",
+        )
     if exit_code != 0:
+        if action.name == "search":
+            return False, (
+                "The search did not complete. No synchronization or file changes were started.",
+                "See the specific retrieval diagnosis above before retrying.",
+            )
+        if action.name == "status":
+            return False, (
+                f"The read-only status check did not complete (exit code {exit_code}).",
+                "No sync was started. See the specific status error above; cloud counts remain unverified if the live read failed.",
+            )
         return False, (
             f"Command returned exit code {exit_code}. Some progress may have been saved.",
             "Check the output above; use searchify report --verbose for sync failures.",

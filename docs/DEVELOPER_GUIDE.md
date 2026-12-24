@@ -487,7 +487,7 @@ Dependencies below name implementation layers rather than every imported standar
 | [retrieval/semantic_search.py](../searchify/retrieval/semantic_search.py) | Semantic repository adapter and limit contract | SummaryRepository, settings | SearchService |
 | [reporting/sync_report.py](../searchify/reporting/sync_report.py) | Safe errors/outcomes/counts and report publication | Filesystem, diagnostic allowlists | Services and CLI |
 | [reporting/history.py](../searchify/reporting/history.py), [artifacts.py](../searchify/reporting/artifacts.py) | Existing report reads and atomic artifact publication | Local JSON/filesystem | Reports, health, explicit recommendation saves |
-| [ui/mascot.py](../searchify/ui/mascot.py) | Compact terminal wordmark, no screen clearing | CLI output helpers | Sync and summarize |
+| [ui/mascot.py](../searchify/ui/mascot.py) | Pixel-assembly startup mascot, static fallbacks, compact routine banners | CLI output helpers | Interactive chat, sync and summarize |
 | [migrate_directories.py](../searchify/migrate_directories.py), [migrate_files.py](../searchify/migrate_files.py) | Standalone local-to-remote metadata migration | Local metadata, authenticated Supabase client | Manual module execution; not the normal sync entry |
 
 Reserved modules have no active business implementation: [core/hasher.py](../searchify/core/hasher.py), [services/indexing_service.py](../searchify/services/indexing_service.py), [intelligence/query_understanding.py](../searchify/intelligence/query_understanding.py), [intelligence/reranker.py](../searchify/intelligence/reranker.py), [intelligence/summarizer.py](../searchify/intelligence/summarizer.py), [retrieval/pipeline.py](../searchify/retrieval/pipeline.py), [retrieval/lexical_search.py](../searchify/retrieval/lexical_search.py), [retrieval/fusion.py](../searchify/retrieval/fusion.py), and [retrieval/deep_search.py](../searchify/retrieval/deep_search.py). Do not start a current-behavior fix in these files.
@@ -763,7 +763,9 @@ a parallel configuration system.
 `cli/output.py` owns redaction and terminal styling. Rich is reused without a new
 UI dependency. `NO_COLOR` or `TERM=dumb` disables ANSI styling; terminal text wraps
 to the available width. A plain-text fallback keeps navigation usable without
-Rich. No routine command clears the terminal or renders the large ANSI artwork.
+Rich. No routine command clears the terminal. Interactive chat startup renders the bundled
+mascot with a short pixel-assembly animation; routine sync/summarize banners stay
+compact. Reduced-motion/plain-terminal paths stay static.
 `tests/test_cli_ux.py` covers truthful empty/failed states, real read-only startup,
 help discovery, secret redaction, guided registration/cancellation, pipe safety,
 plain output, narrow terminals and compact progress.
@@ -774,9 +776,11 @@ plain output, narrow terminals and compact progress.
 A bare `searchify` opens the input-box session when stdin/stdout are terminals;
 `searchify chat` explicitly requests it. Redirected root startup retains the
 existing status view; explicit chat refuses non-interactive input. Existing
-standalone commands, flags, exit codes, database schemas and report JSON formats
-are unchanged. The prompt uses standard input and optional standard-library
-readline editing; there is no heavy UI dependency or shell subprocess executor. The loop waits
+standalone commands and machine-readable output remain compatible. New inspection
+and search flags are added through argparse and the closed assistant schema;
+existing workspace/Supabase migrations and sync report JSON formats are unchanged. The chat prompt uses a small Rich/POSIX wrapping editor with a native-input fallback;
+confirmation still uses standard input, and credentials still use hidden `getpass`.
+There is no heavy UI dependency or shell subprocess executor. The loop waits
 for a new user request and approval instead of autonomously chaining tools.
 
 `ai/command_planner.py` uses the new `command-planning` role through `RoleClient`.
@@ -1047,3 +1051,390 @@ database and its SQLite sidecars. New files use mode 0600.
 characters, not tokens; recent context, rolling notes and historical summaries are
 compacted together. Current critical scope references are preserved or the request
 fails safely. The existing full-prompt gate and Ollama token window remain in place.
+
+
+## 13. Documentation discovery, scoped search and content-review choices
+
+Start with these modules when debugging “find a document”, “read it”, or follow-up
+requests. They share the existing trusted dispatcher; there is no second executor.
+
+| Read next | Responsibility and key functions |
+|---|---|
+| [ai/intent.py](../searchify/ai/intent.py) | `IntentInterpreter.interpret` validates goal, subject, scope, information needs and current access limits. |
+| [ai/command_planner.py](../searchify/ai/command_planner.py) | `CommandPlanner.propose` distinguishes names-only discovery from a requested content review and returns a validated proposal. |
+| [ai/intent_planning.py](../searchify/ai/intent_planning.py) | `answer_or_plan` maps documentation/content needs to the real inspection flags; `allowed_actions` restricts compatible operations. |
+| [cli/session.py](../searchify/cli/session.py) | `run` owns chat control flow, `/scan`, context, validation and dispatch. |
+| [cli/execution.py](../searchify/cli/execution.py) | `CommandExecutor.run_step` resolves scope, displays access, obtains approval, checks stale state and invokes the real CLI. |
+| [cli/documentation.py](../searchify/cli/documentation.py) | `discover` inventories documentation filenames; `run` publishes candidates without opening contents. |
+| [cli/content_review.py](../searchify/cli/content_review.py) | `choose` selects candidate files/folders; `run` obtains a second approval and reviews bounded local text; `signals` assigns fixed heading evidence. |
+| [core/importance.py](../searchify/core/importance.py) | `inventory` supplies bounded generic candidates; `read_source` safely opens each component without following links. |
+| [cli/search_answers.py](../searchify/cli/search_answers.py) | `indented`, `show` and `show_documentation` render literal paths, candidates and coverage notes. |
+| [cli/personal_memory.py](../searchify/cli/personal_memory.py) | `handle` separates introductions/name recall from chat recaps and gates saved-summary lookup on consent. |
+| [ui/mascot.py](../searchify/ui/mascot.py) | `render_mascot` displays the original static bundled artwork; plain/narrow terminals use a text mark. |
+
+### Names-only discovery versus a recommendation
+
+`inspect --documentation PATH` checks the root and conventional `docs`, `doc`, and
+`documentation` directories to depth 3, capped at 2000 entries. It skips hidden,
+protected and linked paths. Findings are candidate filenames, not descriptions of
+unread documents. A missing README or documentation file is never invented.
+
+The interpreter uses `documentation_files` for this request. Adding `source_evidence`
+changes the action to `inspect --documentation --read-contents PATH`. A current
+explicit “read the contents” request also offers that menu if the model drops the
+read intent; this normalization offers scope selection, not read authorization.
+General `content_review` requests use the same inspection handler without the
+documentation filter. Prior names-only limits do not silently override a new read
+request, while current explicit no-content/immediate-only restrictions remain
+mandatory through `ai/request_limits.enforce_limits` before execution.
+
+### Exact read boundary
+
+The outer command approval permits entering the workflow. Metadata enumeration
+then supplies bounded candidates. `choose` offers all eligible candidates, numbered
+candidate-parent folders, numbered files, or no reading. After selection, the UI
+lists paths and limits and asks for a fresh y/N approval. Only then is `read_source`
+called. Invalid choices, cancellation and EOF read nothing. Noninteractive content
+review refuses rather than assuming consent. `/scan` opens this same trusted path
+for the discussed folder, or cwd if none has been selected; it does not scan every
+registered root or automatically register/sync anything.
+
+Reading is capped at 80 text files, 32 KiB/file and 512 KiB total. General candidate
+inventory uses the existing depth-6 / 4000-entry scan with explicitly supplied text
+extensions; default importance-review inventory remains unchanged. Markdown, RST,
+TXT, Python and TOML are supported here. PDFs, HTML and binary/non-UTF-8 contents
+are not read by this workflow. Partial inventories, read failures and truncation
+must remain visible. `read_source` rejects symlinks in any path component, nonregular
+files and multiply linked files; these checks run again at open time after approval.
+
+The recommendation is a suggested starting document based on headings about
+orientation, architecture, setup and execution flow, plus a small README prior.
+It is not an LLM analysis of every sentence or a universal importance ranking.
+If signals are insufficient, say so. Reports retain paths and fixed evidence labels;
+raw source text and document instructions are neither executed nor added to planner
+context, uploaded or saved by this review. User-approved chat-summary persistence
+still follows its separate opt-in lifecycle.
+
+### Search scope and conversation presentation
+
+`search --directory PATH` filters eligible files to that folder and descendants.
+Conversational searches inherit the selected folder unless all registered folders
+are explicitly requested, and the resulting scope is attached to the actual action
+before review and approval. Local filename filtering precedes the display limit.
+Semantic filtering applies to the bounded ranked candidate set returned by Supabase;
+it can miss relevant in-scope files and must disclose this limitation. Scope
+validation precedes semantic query transmission. Filename search does not require
+Supabase; semantic search keeps its existing configured-database prerequisites.
+
+Natural-language matches use numbered names and wrapped, indented full paths.
+A paragraph preference from a prior folder overview must not flatten a fresh search;
+current explicit format requests and standalone output remain supported. Cached
+follow-ups use only previously returned metadata/descriptions. They must not imply
+that a filename-only result has been read or that a saved description is current.
+
+### Shared terminal design and concise startup
+
+Chat startup shows the original static mascot, a short welcome, local-AI/help shortcuts,
+and cwd. Setup/failure notices are conditional; detailed counts live in status.
+There is no startup animation. Plain/narrow terminals use a compact text mark.
+
+`ui/theme.py` defines semantic colors, panel padding and a 104-cell maximum column.
+`ui/layout.py` owns responsive geometry and shared label/value fields. `cli/output.py`
+scopes the layout to interactive chat; piped output and standalone command margins are
+unchanged. `cli/presentation.py` uses these primitives for plans/reports and explicitly
+aligns Rich live progress frames. Capture the layout flag before Rich's refresh thread
+starts: context variables are not inherited by that thread. Width is recomputed per frame.
+
+`ui/chat_input.py` is a presentation-only POSIX terminal editor: it returns text to the
+existing session loop and never executes it. Its history is limited to 20 entries in
+memory, reset at session start, and skips entries changed by secret redaction. Terminal
+attributes and bracketed-paste mode are restored in `finally`, including Ctrl-C/EOF.
+Windows, redirected input, `NO_COLOR` and dumb terminals use native input. Credentials
+never enter this editor; `getpass` retains its visible-fallback refusal.
+
+All untrusted text still passes through literal redaction; only bundled artwork supplies
+ANSI styling. No new UI dependencies, providers or database migrations are introduced.
+See [Terminal UI](TERMINAL_UI.md) for examples, keyboard behavior and rendering tests.
+
+### Verification and follow-up reading
+
+The last verified offline run passed 488 tests; Ruff source checks and formatting
+passed. This is not a coverage percentage or proof of live database availability.
+The tests in `test_content_review.py`, `test_documentation_discovery.py`,
+`test_startup_animation.py`, `test_chat_history.py` and `test_cli_agent.py` exercise
+consent, cancellation, scope, real trusted dispatch, symlink replacement, privacy,
+bounded memory and rendering with synthetic fixtures. Mocked Ollama tests make
+routing deterministic. `tests/documentation_planning_live.py` is an opt-in local
+Ollama check using synthetic paths and no command/database execution; it is not
+part of offline discovery and does not validate live retrieval quality.
+
+See [content-review decisions and evidence](CONTENT_REVIEW.md),
+[conversational search](CONVERSATIONAL_SEARCH.md), [chat memory](CHAT_MEMORY.md),
+and the generated [command handbook](COMMAND_HANDBOOK.md). The older Phase 1
+completion record is historical: command planning now exists, while the separate
+retrieval query planner, fusion/reranking and deep-search orchestration remain
+placeholders. Local-first AI policy does not imply local-only Supabase storage.
+
+## 14. Core state, recovery and documentation boundaries
+
+For an interview or a debugging session, trace one file through these components:
+
+1. [Scanner.scan](../searchify/core/scanner.py) reads registrations/rules and
+   compares current metadata with saved inventory/journal state. A device/inode/
+   size/mtime/ctime signature is a cheap cache heuristic; eligible extracted text
+   receives a SHA-256 hash when a valid cached hash cannot be reused. The hash
+   identifies extracted text, not necessarily every original file byte.
+2. [FileRegistry](../searchify/core/file_registry.py) separates `files` inventory
+   from `sync_state` processing state. `refresh` upserts inventory; `save_state`
+   updates the journal. Each owns a transaction, but those operations and remote
+   writes do not form one transaction. Cooperating multi-step processing uses
+   the explicit workspace lock.
+3. [SyncService.sync](../searchify/services/sync_service.py) scans, classifies,
+   reconciles remote metadata, queues work and publishes a run report. Dry-run
+   takes a local-only branch after scanning: it can read eligible contents for
+   hashing, but does not initialize/write the registry, call remote services or
+   AI, or save report history. It is not an end-to-end health check.
+4. [SummaryService._process_file](../searchify/services/summary_service.py) verifies
+   local text, acquires a conditional remote claim, checks reusable summary/vector
+   provenance, generates missing artifacts, validates and persists. Hash equality
+   alone is not enough: model/version and vector validity matter too.
+5. [ProcessingClaim](../searchify/services/processing_claim.py) coordinates remote
+   ownership with compare-and-swap status/timestamp/hash checks. A mutex prevents
+   heartbeat renewal from changing the claim timestamp during final checks/writes.
+   Local workspace locks coordinate local callers; remote claims coordinate remote
+   processing. Neither makes SQLite and Supabase one atomic system.
+6. [SearchService.search](../searchify/services/search_service.py) embeds query text
+   locally and retrieves stored descriptions through pgvector. CLI filtering then
+   checks availability, directory rules and optional scope. It does not invoke the
+   placeholder query-planning/fusion/reranking pipeline.
+
+### What the local tables actually retain
+
+`files` stores path, root ID, filename/extension, byte size, modification timestamp,
+content digest and inventory timestamps. `last_seen_scan` exists in the schema but
+is not populated by the active `refresh` path. `sync_state` stores path/root,
+signature/hash, processing status, remote ID, summary/embedding model provenance,
+summary version, structured error, claim owner/timestamp, reason and update time.
+Neither table is a document body, summary-text or vector store.
+
+The duplicated digest (`files.sha256`, `sync_state.content_hash`) supports separate
+inventory and lifecycle paths, but introduces consistency work; do not assume the
+fields always change together. Journal fingerprints survive restarts and have no
+TTL eviction policy. Unregistering a root removes related local metadata via explicit
+delete/foreign-key cascade; missing files can remain marked unavailable. This is
+persistent working state, not a full historical audit log or a remote mirror.
+The optional chat-summary sidecar has a separate consent-based lifecycle.
+
+### Read the safety claims precisely
+
+- Metadata signatures and approval fingerprints detect selected changes; neither
+  proves an immutable file snapshot. Byte/hash checks and safe descriptor opens
+  serve different purposes and must stay at their existing processing boundaries.
+- `read_source` refuses links in all path components and multiply linked/nonregular
+  files. It does not freeze a regular file against concurrent in-place writes.
+- `extract_content` bounds byte reads and UTF-8 decoding, but does not itself grant
+  path authorization. Callers own registration, protected-path and identity checks.
+- `summary_validation.validate_summary` rejects recognized echoes/credential patterns.
+  Passing it is not comprehensive secret removal; short/transformed disclosures
+  and false positives remain possible. The summary repository rejects nonempty
+  structured source payloads but cannot compare summary text with absent source.
+- `directory_scope` rereads restrictions for inference requests; pinned role choices
+  prevent silent provenance changes. Context-local policy is not a database lock.
+  Cloud summary authorization is checked again immediately before transmission.
+- `SyncReport.snapshot` is in-memory. `save` writes/fsyncs a temporary file and
+  hard-links a new history name without replacement. History loading validates
+  structure and bounds, not authenticity; presentation must still sanitize text.
+
+### Documentation conventions for further changes
+
+Use a one-line imperative summary, then Google-style `Args`, `Returns`/`Yields`
+and `Raises` sections when they clarify a nontrivial contract. State side effects
+and trust/locking assumptions where callers need them. Small obvious accessors do
+not need a repeated explanation. Put why-comments beside cache reuse, CAS,
+authorization and publication boundaries; avoid a preceding comment that repeats
+the function docstring. Keep prompt literals, user-facing strings and algorithms
+outside documentation-only edits.
+
+This review normalized repetitive workflow header comments into docstrings and
+expanded verified contracts at the boundaries above. Baseline and final offline
+suite results (488 passed in each) and the changed-file list are recorded in
+[DOCUMENTATION_REVIEW.md](DOCUMENTATION_REVIEW.md); tests use synthetic fixtures.
+An executable-AST comparison excluding docstrings checks that the source edits
+contain no algorithm/signature changes. Separate byte comparisons protect tests,
+AI prompt files and migrations; no schemas, dependencies or CLI flags are changed.
+
+
+## 15. Session feedback and conservative route reuse
+
+[cli/routing_feedback.py](../searchify/cli/routing_feedback.py) tracks weak user
+acknowledgments of verified read-only results. `FeedbackRouter.stage` enrolls a
+candidate only after a successful dispatch with actual references. `feedback`
+requires separate execution/acknowledgment episodes, blocks recognized complaints,
+and treats topic changes/silence as unknown. `lookup` returns a proposal hint only
+after two acknowledgments for the exact request/context key. No rule is restored
+from saved summaries and no model is called to process these simple signals.
+
+[cli/session.py](../searchify/cli/session.py) handles feedback before ordinary
+routing, clears pending attribution for help/control turns, and still validates,
+reviews and approves cached proposals. Pending clarifications skip route reuse.
+Learned state is bounded and session-local; `/feedback reset` clears it. Narrow
+language families are supported, not arbitrary sentiment or generalized user
+phrasing. Positive feedback does not certify intent correctness. See
+[ROUTING_FEEDBACK.md](ROUTING_FEEDBACK.md) for supported scope and limitations.
+The updated offline suite passes 501 tests, including 13 feedback regressions;
+this does not reverify production Supabase connectivity or model quality.
+
+## 16. Small-router role and scoped sync preparation
+
+See [SYNC_RULE_WORKFLOW.md](SYNC_RULE_WORKFLOW.md) for the full execution path,
+limits and historical test evidence. The current production entry point is
+`ai/task_dispatch.py`: the local qwen2.5:0.5b role selects conversation,
+command explanation, a single command, or delegation to the larger local planner.
+Single-command filling uses a registry-constrained schema; delegated tasks reuse
+`CommandPlanner._complex_plan`. `ai/request_router.py` and fine-grained workflow
+handlers remain internal compatibility helpers. Invalid responses fail closed,
+without implicit model fallback. See [TASK_DISPATCH.md](TASK_DISPATCH.md).
+
+`cli/sync_rules.py` proposes additive exclusions, validates edits, detects concurrent
+rule changes and saves only after approval. `cli/execution.py` then refreshes its
+snapshot and requests separate processing consent. `sync --directory PATH` now
+scopes both `Scanner.scan(root_ids=...)` and remote reconciliation, retaining all
+registered roots as ownership boundaries. Metadata from other owner-scoped directory
+registrations can still be read; their file work is not processed by a scoped run.
+
+Sync and standalone summarize update one shared live region through `ProgressDisplay`.
+ETA waits for five successful-file durations, uses an EWMA over at most 20 samples,
+and declines to estimate when timing variation is high. Progress and estimates are
+observations, not throughput guarantees. Noninteractive/verbose per-file output
+remains available. Metadata-only stage observers distinguish validated generation
+from acknowledged persistence; they never receive source text, summaries or vectors.
+Report JSON adds optional `processing` counters and recorded `skip_reasons`.
+See [Conversational outcomes](CONVERSATIONAL_OUTCOMES.md) for contracts, evidence
+semantics, tests and limitations. This is not production sync verification.
+
+
+### Terminal-colour-independent capability generation
+
+`cli/capabilities._parser_pages` constructs private parser instances for model data
+and the versioned handbook. Their `color` property is disabled where supported
+(Python 3.14+) so ANSI styles cannot contaminate syntax or defeat removal of the
+`usage:` prefix. Interactive parser construction remains unchanged; do not globally
+strip help colours or weaken the handbook-equality assertion to mask a mismatch.
+`test_catalog_rendering.py` checks forced-colour and plain environments, every
+nested parser page, and independent interactive defaults. The full offline suite
+now passes 524 tests; the original intent-separation suite also passes with
+FORCE_COLOR=1. A terminal-attached run of the 523-test suite passed before adding
+the final application-explanation regression.
+
+An exact, polite application question such as “can you tell me what searchify
+does?” uses the existing factual about response without inference or execution.
+Folder/documentation questions still need their normal interpretation. A malformed
+model clarification without a question is still rejected, but the user-facing
+error asks for a rephrase rather than exposing an internal schema assertion.
+
+## 17. Recorded history versus live cloud verification
+
+See [CLOUD_AUTHENTICATION.md](CLOUD_AUTHENTICATION.md) for count definitions,
+edge-case decisions, terminal examples and the full read boundary. The older
+test counts above describe their respective revisions, not the current suite.
+
+The relevant flow is:
+
+```text
+ai/status_request.py           trusted evidence mode + current/selected/named scope
+cli/actions.py + capabilities  parser-derived status --live permission contract
+cli/session.py + location.py   semantic checks + explicit same-name choice
+cli/execution.py               access-labelled plan -> approval -> trusted argv
+cli/workspace.py               recorded or live handler; never silently substitutes
+services/cloud_status.py       compare hashes/status/summary/vector metadata
+repositories/cloud_status.py   cached-session, owner-scoped bounded GETs only
+cli/status_report.py           evidence-labelled storage sections and file tables
+```
+
+Ordinary status checks do not need Ollama. Other tasks retain the existing small
+model / larger planner split. Both paths retain approval, path/privacy checks,
+stale-approval checks and no-shell execution. An unavailable registered folder
+remains a historical identity rather than disappearing from a same-name choice.
+
+Live verification does not call the normal authenticated SDK client: that client
+may sign in or refresh a session. The read-only repository validates the cached
+target-bound session, requires complete owner-scoped pages, excludes text/vectors,
+and fails with unknown counts for missing credentials, denied access or incomplete
+reads. No schema, dependency or provider defaults changed.
+
+Local completion counts remain historical. Live matching requires a file identity,
+same index/source hashes, a summary at the configured schema version and embedding
+metadata for the configured model. Reads are not an atomic transaction; changing
+records invalidate matches, and source files deleted/modified since indexing remain
+outside this check. Current eligibility and scan time are explicitly unknown.
+
+The last two status observations are bounded session facts, with separate units
+and source labels for follow-up explanations. They are neither new live checks nor
+silently persisted transcripts. Detailed terminal reports reuse Rich, adapt to narrow
+widths and use text labels as well as restrained semantic colors.
+
+`tests/test_live_cloud_status.py` covers the reported live/offline and wrong-path
+regressions, cloud read/authentication boundaries, concurrency, count accuracy,
+clarification, cancellation, follow-up evidence and rendering. Cloud fixtures are
+synthetic; no production credentials are needed or used by ordinary tests.
+
+
+## 18. Consented cloud session recovery
+
+See [CLOUD_AUTHENTICATION.md](CLOUD_AUTHENTICATION.md). `cli/cloud_connection.py`
+handles consent and hidden input around the read-only verifier. Typed
+`CloudAuthenticationRequired` signals distinguish missing/expired/rejected sessions
+from network failures and permission problems. Non-interactive runs never recover.
+
+After consent, `supabase_client.reauthenticate` reuses existing target-bound keyring
+storage and sign-in. It attempts one refresh and, if rejected, one secure password
+request. The timer-free recovery client is not stored in the normal SDK cache;
+only that target's old client is invalidated. The same scoped read is retried once
+with frozen connection settings. No sync is started.
+
+Only authentication/session storage may change after this separate approval. The
+metadata repository and `doctor --auth` remain read-only. Credential inputs bypass
+chat memory/history, and unavailable hidden input fails closed. Read-only failures
+no longer suggest that sync progress was saved or recommend a sync report.
+
+
+### Sync reconciliation and root aliases
+
+Read-only cloud scope normalizes the same `~/` alias accepted by synchronization before checking absoluteness. `status --live --files` provides independent file-level evidence; it never infers live success from local completion. Owner filters and row-level policies stay in force, including diagnostic lookups of recorded IDs. Exit 130 is cancellation, and newly interrupted reports carry an explicit marker. See [Sync consistency](SYNC_CONSISTENCY.md) for the lifecycle, observed cause, regression tests and evidence limits.
+
+
+### Structured operational reports
+
+`cli/presentation.py` caches sanitized evidence independently of display.
+`ui/reporting.py` renders shared sections, aligned fields and responsive tables;
+`cli/result_reports.py` translates existing sync results without running processing.
+Use explicit `StatusText` states: recorded completion is cyan, independently verified
+cloud success is green, unknown/pending is amber. Plain strings never imply success.
+See [Structured reports](STRUCTURED_REPORTS.md) for presentation and evidence rules.
+
+
+### Grounded review follow-ups
+
+`core/review_evidence.py` owns typed, body-free citations and their strict persisted
+validation. `cli/review_followups.py` resolves recommendation references independently
+of transient command reports. `ai/answer_requirements.py` checks whether planned
+outputs can answer evidence, estimation and cloud filename questions before dispatch.
+`cli/workload_estimate.py` explains timing uncertainty without starting work. Optional
+saved references remain historical and restore no authorization. See
+[Grounded conversation](GROUNDED_CONVERSATION.md) for data flow, limitations and tests.
+
+
+### Compositional status and retrieval contracts
+
+`ai/status_components.py` describes the evidence a combined report must contain.
+One existing scoped live verifier supplies local records, remote visibility and
+reconciliation. `ai/answer_requirements.py` prevents recorded-only substitutions.
+`ai/search_request.py` selects conceptual versus exact lookup facets, while
+`services/search_policy.py` validates remote candidates against current local
+metadata and rules. `retrieval/fusion.py` combines exact-filename and semantic ranks
+for mixed queries without inventing descriptions. Search evidence remains separate
+from reviewed source citations. Explicit chat saves acknowledge persistence without
+dumping content; optional saved search context contains only bounded paths/mode.
+See [Composed status and search](COMPOSED_STATUS_SEARCH.md) for behavior and limits.
+
+For conversational state ownership, persistence, reference resolution and approval boundaries, see [Persistent typed ConversationContext](CONVERSATION_CONTEXT.md). The production model lives in `searchify/services/conversation_context.py`; session execution updates it from actual results, not generated prose.
